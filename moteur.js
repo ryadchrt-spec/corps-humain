@@ -1,19 +1,20 @@
 /* Moteur 3D : une seule géométrie pour tout le corps. L'état de chaque pièce (visible, transparente,
    teinte, gonflement, extraite) vit dans une petite texture lue par le vertex shader. */
-const TW = 1024, NLES = 14;
+let TW = 1024; const NLES = 14;
 const G = { parts: [], byBase: new Map(), t: 0, ready: false };
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), sst = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const lin = h => new THREE.Color(h);
 const reduit = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---- matières : [couleur, type] ---- */
-const MAT = { os: ['#d8c69b', 0], dt: ['#efe6cf', 17], mu: ['#873028', 1], te: ['#d8c8ab', 2], ct: ['#a7ada0', 12], ar: ['#a3302a', 3], ve: ['#37568f', 4], np: ['#e2c565', 11], ne: ['#d69a8a', 9], co: ['#84302a', 13], re: ['#d98a86', 5], di: ['#cf8d78', 7], ur: ['#7d2f26', 8], ge: ['#c9968a', 14], en: ['#b5674f', 14], se: ['#efe9e0', 15], pe: ['#a8755a', 16], po: ['#24150e', 20], sh: ['#2c3b42', 21] };
+const MAT = { os: ['#d8c69b', 0], dt: ['#efe6cf', 17], mu: ['#873028', 1], te: ['#d8c8ab', 2], ct: ['#a7ada0', 12], ar: ['#a3302a', 3], ve: ['#37568f', 4], np: ['#e2c565', 11], ne: ['#d69a8a', 9], co: ['#84302a', 13], re: ['#d98a86', 5], di: ['#cf8d78', 7], ur: ['#7d2f26', 8], ge: ['#c9968a', 14], en: ['#b5674f', 14], se: ['#efe9e0', 15], pe: ['#a8755a', 16], po: ['#24150e', 20], sh: ['#2c3b42', 21], li: ['#cfd3cb', 2], ly: ['#8aa95c', 14], sg: ['#a05040', 6] };
+const MATV = [[/artery of (left|right) lung|^pulmonary (artery|trunk)|bifurcation of pulmonary/, '#4a5fa8', 4], [/vein of (left|right) lung|pulmonary vein/, '#b3302a', 3], [/^portal|splenic vein|mesenteric vein|colic vein|gastro-omental|sigmoid veins|jejunal and|left gastric vein|rectal vein|appendicular vein/, '#5a4a94', 4], [/meniscus|labrum|disc /, '#dfe4e2', 12], [/fat pad/, '#dcb45a', 14], [/membrane/, '#c9cdbf', 2], [/segment I$/, '#8c6bb0', 6], [/segment II$/, '#3f8fb0', 6], [/segment III$/, '#4fae8c', 6], [/segment IV$/, '#c9a13b', 6], [/segment V$/, '#c96f3b', 6], [/segment VI$/, '#b84a5e', 6], [/segment VII$/, '#7d58a8', 6], [/segment VIII$/, '#4f78c4', 6]];
 const MATB = [[/^liver$/, '#6b2a20', 6], [/^gallbladder$/, '#4a7d28', 18], [/^spleen$/, '#561737', 8], [/^pancreas$/, '#dfa85a', 14], [/^stomach$/, '#d3826f', 7], [/^esophagus$/, '#bf6a60', 7], [/^colon$/, '#c9855f', 7], [/^appendix$/, '#cc8a78', 7], [/taenia/, '#dcb49d', 7], [/^rectum$/, '#b8705f', 7], [/duodenum/, '#d58a62', 7], [/jejunum/, '#dc8270', 7], [/ileum/, '#cf7167', 7],
-  [/gingiva|labial/, '#c0665e', 7], [/trachea/, '#d9cdc0', 12], [/bronchus/, '#d8b9ae', 12], [/^bronchus/, '#d8b9ae', 12], [/thyroid gland/, '#a12a22', 14], [/parathyroid/, '#c99a4a', 14], [/adrenal/, '#e2a433', 14], [/thymus/, '#cf9c8c', 14], [/pituitary|pineal/, '#c98a77', 14], [/ureter|urethra|urinary bladder/, '#dc9d80', 7], [/testis/, '#dcc3b4', 14],
+  [/falx|tentorium/, '#d9cdb8', 12], [/(parotid|submandibular|sublingual) gland/, '#d9a888', 14], [/bile duct/, '#5f8a35', 18], [/pharynx|palate/, '#c2706a', 7], [/epiglottis/, '#d8cdb0', 12], [/renal pelvis/, '#d9b27c', 7], [/gingiva|labial/, '#c0665e', 7], [/trachea/, '#d9cdc0', 12], [/bronchus/, '#d8b9ae', 12], [/^bronchus/, '#d8b9ae', 12], [/thyroid gland/, '#a12a22', 14], [/parathyroid/, '#c99a4a', 14], [/adrenal/, '#e2a433', 14], [/thymus/, '#cf9c8c', 14], [/pituitary|pineal/, '#c98a77', 14], [/ureter|urethra|urinary bladder/, '#dc9d80', 7], [/testis/, '#dcc3b4', 14],
   [/white matter|corpus callosum|fornix|commissure|capsule|optic|septum|stria|peduncle|spinal cord|medulla|pons|midbrain|brachium|lamina/, '#e6d6bf', 10], [/ventricle$|aqueduct|foramen|central canal/, '#7fb3c4', 19], [/choroid/, '#a8434a', 14], [/substantia nigra/, '#2b1a17', 10], [/cerebellum/, '#cc8576', 9], [/hippocampus/, '#cf8f86', 9], [/caudate|putamen|pallidus|thalamus|amygdala|habenula|mammill|geniculate|collicul/, '#b77c78', 9],
   [/valve/, '#e6cdb8', 2], [/papillary/, '#93392e', 13], [/^ear$/, '#a67058', 16], [/pulmonary artery/, '#4a5fa8', 4], [/pulmonary vein/, '#b3302a', 3]];
 /* mouvement : 1 cœur, 2 poumon, 3 diaphragme, 4 suit le diaphragme, 5 cage thoracique, 6 intestin, 7 pouls */
-const MOV = [[/coronary artery$|cardiac vein|coronary sinus|veins of ventricle|valve|papillary|wall of heart/, 1], [/lobe of lung|bronchus|pulmonary (artery|vein)$/, 2], [/^diaphragm$/, 3], [/^(liver|gallbladder|stomach|spleen|kidney|adrenal gland|portal vein|hepatic veins|pancreas|pancreatic duct|renal artery|renal vein|splenic artery|splenic vein|common hepatic artery)$/, 4], [/^(rib|costal|costal cartilage|manubrium|body of sternum|xiphoid process|skin|clavicle)$|pectoralis|serratus anterior|intercostal|transversus thoracis|external oblique|rectus abdominis|linea alba|thymus/, 5], [/jejunum|ileum|^colon$|taenia|duodenum/, 6]];
+const MOV = [[/coronary artery$|cardiac vein|coronary sinus|veins of ventricle|valve|papillary|wall of heart/, 1], [/lobe of lung|bronchus|(artery|vein) of (left|right) lung|pulmonary (artery|vein)$/, 2], [/^diaphragm$/, 3], [/^(liver|gallbladder|stomach|spleen|kidney|adrenal gland|portal vein|hepatic veins|pancreas|pancreatic duct|renal artery|renal vein|splenic artery|splenic vein|common hepatic artery)$|renal (artery|vein|pelvis)|intrarenal|suprarenal|hepatic|portal|gastric artery|gastric vein|gastro|coeliac|pancreaticoduodenal|liver segment|bile duct|cystic/, 4], [/^(rib|costal|costal cartilage|manubrium|body of sternum|xiphoid process|skin|clavicle)$|pectoralis|serratus anterior|intercostal|transversus thoracis|external oblique|rectus abdominis|linea alba|thymus|musculophrenic|internal thoracic|superior epigastric/, 5], [/jejunum|ileum|^colon$|taenia|duodenum/, 6]];
 
 /* ---------- chargement ---------- */
 function decode(r) {
@@ -25,15 +26,35 @@ function decode(r) {
   const lod = (t, n) => { if (!t) return null; const e = Uint8Array.from(atob(t), c => c.charCodeAt(0)), o = new Uint32Array(n); k = 0; let q = 0; for (let i = 0; i < n; i++) { const z = v(e); q += z & 1 ? -(z + 1) / 2 : z / 2; o[i] = q } return o };
   return { P, I, L1: lod(r.J, r.m1), L2: lod(r.K, r.m2) };
 }
+/* Vaisseau ou nerf : ligne centrale + rayon -> tube lisse, avec ses trois niveaux de détail */
+function decodeTube(r) {
+  const b = Uint8Array.from(atob(r.T), c => c.charCodeAt(0)); let k = 0; const v = () => { let x = 0, s = 0, c; do { c = b[k++]; x |= (c & 127) << s; s += 7 } while (c & 128); return x }, z = () => { const q = v(); return q & 1 ? -(q + 1) / 2 : q / 2 };
+  const P = [], I = [], A = [], B = [], nl = v(), l = [0, 0, 0, 0]; r.tubes = [];
+  for (let q = 0; q < nl; q++) {
+    const n = v(), L = []; for (let i = 0; i < n; i++) { for (let j = 0; j < 4; j++) l[j] += z(); L.push([l[0] / 2000, l[1] / 2000, l[2] / 2000, l[3] / 2000]) } r.tubes.push(L);
+    // courbe d'Hermite, plus de points dans les virages
+    const C = [], S = (a, c) => [c[0] - a[0], c[1] - a[1], c[2] - a[2], c[3] - a[3]], H = a => Math.hypot(a[0], a[1], a[2]) || 1e-6;
+    const T = L.map((p, i) => { const a = L[Math.max(0, i - 1)], c = L[Math.min(n - 1, i + 1)], d1 = H(S(a, p)), d2 = H(S(p, c)); if (!i || i === n - 1) { const s = S(a, c), h = H(s); return s.map(x => x / h) } return p.map((x, j) => ((x - a[j]) / d1 * d2 + (c[j] - x) / d2 * d1) / (d1 + d2)) });
+    for (let i = 0; i < n - 1; i++) { const p = L[i], c = L[i + 1], d = H(S(p, c)), t0 = T[i], t1 = T[i + 1]; const cs = (t0[0] * t1[0] + t0[1] * t1[1] + t0[2] * t1[2]) / (H(t0) * H(t1)), m = Math.max(1, Math.min(5, Math.ceil(Math.acos(clamp(cs, -1, 1)) / .30))); for (let j = 0; j < m; j++) { const t = j / m, t2 = t * t, t3 = t2 * t, a = 2 * t3 - 3 * t2 + 1, e = t3 - 2 * t2 + t, f = 3 * t2 - 2 * t3, g = t3 - t2; C.push([0, 1, 2, 3].map(w => w === 3 ? lerp(p[3], c[3], t) : a * p[w] + e * d * t0[w] + f * c[w] + g * d * t1[w])) } } C.push(L[n - 1]);
+    let rm = 0; for (const p of C) rm = Math.max(rm, p[3]); const sg = rm < .007 ? 6 : rm < .016 ? 8 : rm < .045 ? 12 : 20, N = C.length, v0 = P.length / 3; let nn = null;
+    for (let i = 0; i < N; i++) {
+      const a = C[Math.max(0, i - 1)], c = C[Math.min(N - 1, i + 1)], h = H(S(a, c)), t = [(c[0] - a[0]) / h, (c[1] - a[1]) / h, (c[2] - a[2]) / h]; if (!nn) nn = Math.abs(t[1]) > .85 ? [1, 0, 0] : [0, 1, 0]; let d = nn[0] * t[0] + nn[1] * t[1] + nn[2] * t[2]; nn = [nn[0] - d * t[0], nn[1] - d * t[1], nn[2] - d * t[2]]; d = H(nn); nn = [nn[0] / d, nn[1] / d, nn[2] / d]; const bi = [t[1] * nn[2] - t[2] * nn[1], t[2] * nn[0] - t[0] * nn[2], t[0] * nn[1] - t[1] * nn[0]], p = C[i], ra = p[3];
+      for (let s = 0; s < sg; s++) { const w = s / sg * 6.283185, x = Math.cos(w) * ra, y = Math.sin(w) * ra; P.push(p[0] + nn[0] * x + bi[0] * y, p[1] + nn[1] * x + bi[1] * y, p[2] + nn[2] * x + bi[2] * y) }
+    }
+    const e0 = P.length / 3; P.push(...C[0].slice(0, 3), ...C[N - 1].slice(0, 3)); const peau = (O, di, ds) => { let u = 0; for (let i = 0; i < N - 1; i = u) { u = Math.min(N - 1, i + di); for (let s = 0; s < sg; s += ds) { const s2 = (s + ds) % sg, a = v0 + i * sg + s, b2 = v0 + i * sg + s2, c = v0 + u * sg + s, d = v0 + u * sg + s2; O.push(a, b2, c, b2, d, c) } } for (let s = 0; s < sg; s += ds) { const s2 = (s + ds) % sg; O.push(e0, v0 + s2, v0 + s, e0 + 1, v0 + (N - 1) * sg + s, v0 + (N - 1) * sg + s2) } };
+    peau(I, 1, 1); peau(A, 2, sg === 12 || sg === 8 || sg === 20 ? 2 : sg === 6 ? 2 : 1); peau(B, 5, sg === 20 ? 5 : sg / (sg === 8 ? 4 : 3));
+  }
+  r.n = P.length / 3; r.m = I.length; r.m1 = A.length; r.m2 = B.length; r.o = 0; return { P: new Float32Array(P), I: new Uint32Array(I), L1: new Uint32Array(A), L2: new Uint32Array(B) };
+}
 async function charger(progres) {
   const lire = async (u, tot, w0, w1) => { const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); if (!r.body) return r.json(); const R = r.body.getReader(), c = []; let n = 0; for (;;) { const { done, value } = await R.read(); if (done) break; c.push(value); n += value.length; progres(lerp(w0, w1, Math.min(1, n / tot))) } return JSON.parse(await new Blob(c).text()) };
-  const D = window.DONNEES; const [recs, flux] = D ? [JSON.parse(D.corps.textContent), JSON.parse(D.flux.textContent)] : await Promise.all([lire('corps.json', 11.2e6, 0, .55), fetch('flux.json').then(r => r.json())]);
-  G.flux = flux;
+  const D = window.DONNEES; const [recs, flux] = D ? [JSON.parse(D.corps.textContent), JSON.parse(D.flux.textContent)] : await Promise.all([lire('corps.json?v=2', 13.07e6, 0, .55), fetch('flux.json?v=2').then(r => r.json())]);
+  G.flux = flux.t; G.sangBrut = flux; TW = Math.max(1024, Math.ceil(recs.length / 256) * 256); for (const r of recs) if (r.T) r.geo = decodeTube(r);
   let nv = 0, ni = 0; for (const r of recs) { r.v0 = nv; r.i0 = ni; nv += r.n; ni += r.m + (r.m1 || 0) + (r.m2 || 0) }
   const pos = new Float32Array(nv * 3), nrm = new Int8Array(nv * 4), pid = new Uint16Array(nv), idx = new Uint32Array(ni);
   let t0 = performance.now();
   for (let k = 0; k < recs.length; k++) {
-    const r = recs[k], { P, I, L1, L2 } = decode(r), N = new Float32Array(r.n * 3); pos.set(P, r.v0 * 3);
+    const r = recs[k], { P, I, L1, L2 } = r.geo || decode(r), N = new Float32Array(r.n * 3); r.geo = null; pos.set(P, r.v0 * 3);
     let area = 0;
     for (let i = 0; i < I.length; i += 3) {
       const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
@@ -52,7 +73,7 @@ async function charger(progres) {
     let C = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < r.n; i++) { const x = P[i * 3] - c[0], y = P[i * 3 + 1] - c[1], z = P[i * 3 + 2] - c[2]; C[0] += x * x; C[1] += x * y; C[2] += x * z; C[3] += y * y; C[4] += y * z; C[5] += z * z }
     let ax = [.3, 1, .2]; for (let j = 0; j < 18; j++) { const [x, y, z] = ax; ax = [C[0] * x + C[1] * y + C[2] * z, C[1] * x + C[3] * y + C[4] * z, C[2] * x + C[4] * y + C[5] * z]; const l = Math.hypot(...ax) || 1; ax = ax.map(q => q / l) }
     let hl = 0, sr = 0; for (let i = 0; i < r.n; i++) { const x = P[i * 3] - c[0], y = P[i * 3 + 1] - c[1], z = P[i * 3 + 2] - c[2], t = x * ax[0] + y * ax[1] + z * ax[2]; hl = Math.max(hl, Math.abs(t)); sr += Math.max(0, x * x + y * y + z * z - t * t) } sr = Math.sqrt(sr / r.n);
-    const p = { ...r, P: 0, I: 0, J: 0, K: 0, k, c, bx, by, ax, hl, el: hl / (sr || 1), area }; delete p.P; delete p.I;
+    const p = { ...r, P: 0, I: 0, J: 0, K: 0, k, c, bx, by, ax, hl, el: hl / (sr || 1), area }; delete p.P; delete p.I; delete p.T; delete p.geo; if (p.tubes) { const Lg = t => { let l = 0; for (let i = 1; i < t.length; i++) l += Math.hypot(t[i][0] - t[i - 1][0], t[i][1] - t[i - 1][1], t[i][2] - t[i - 1][2]); return l }; const l = p.tubes.map(Lg), m = l.indexOf(Math.max(...l)), rr = p.tubes[m].map(q => q[3]).sort((a, b) => a - b); p.dm = rr[rr.length >> 1] * 200; p.lg = l.reduce((a, b) => a + b, 0) * 10; p.nt = l.length; p.tb = p.tubes[m]; delete p.tubes } (G.byId ||= new Map()).set(p.i, p);
     p.sy = r.y === 'te' ? 'mu' : r.y === 'dt' ? 'os' : r.y === 'po' || r.y === 'sh' || r.b === 'ear' ? 'pe' : r.y; p.rad = Math.hypot(by[0] - bx[0], by[1] - bx[1], by[2] - bx[2]) / 2; p.mid = [(bx[0] + by[0]) / 2, (bx[1] + by[1]) / 2, (bx[2] + by[2]) / 2]; p.are = p.lo.map(l => Math.sqrt(area / (l[1] / 3) * 2.3)); p.ord = p.sy === 'pe' ? 0 : p.sy === 'mu' ? r.l || 1 : p.sy === 'os' || p.sy === 'ct' ? 4 : 5; if (r.b === 'optic nerve') p.sy = 'ne';
     G.parts.push(p); if (!G.byBase.has(r.b)) G.byBase.set(r.b, []); G.byBase.get(r.b).push(p);
     if (performance.now() - t0 > 40) { progres(.55 + .45 * k / recs.length); await new Promise(r => setTimeout(r)); t0 = performance.now() }
@@ -109,7 +130,7 @@ p+=s3.xyz*uEx;
 if(d0.w>.0005){vec3 q=ry((p-uSC)*uSS)+uSC+uSO;p=mix(p,q,d0.w);n=normalize(mix(n,ry(n),d0.w));}
 vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;vV=-mv.xyz;vN=mat3(modelViewMatrix)*n;vCav=nrm.w;vId=id;vD0=d0;vD1=d1;vD2=d2;vS0=s0;vS1=s1;vS2=s2;}`;
 const FS = `precision highp float;precision highp int;
-uniform float uT,uCutE,uHalf,uRev[16];uniform vec4 uClip;uniform int uNL,uHS;uniform vec4 uL[${NLES}],uLC[${NLES}];uniform vec3 uSC;uniform vec3 uCutN;
+uniform float uT,uCutE,uHalf,uRev[20];uniform vec4 uClip,uFen;uniform int uNL,uHS;uniform vec4 uL[${NLES}],uLC[${NLES}];uniform vec3 uSC;uniform vec3 uCutN;
 in vec3 vP,vN,vV;in float vCav;flat in int vId;flat in vec4 vD0,vD1,vD2,vS0,vS1,vS2;out vec4 o;
 ${NTEX}
 float ridge(vec3 p){return 1.-abs(2.*ns(p)-1.);}
@@ -120,6 +141,9 @@ int sy=int(vS2.w+.5);float rev=99.;
 rev=uRev[sy];if(vP.y>rev)discard;
 if(uHalf>-9.&&sy==uHS&&vP.x<uHalf)discard;
 if(vD0.w<.5&&dot(vP,uClip.xyz)>uClip.w)discard;
+#if PASS!=1
+if(uFen.w>0.&&distance(vP,uFen.xyz)>uFen.w)discard;
+#endif
 if(vD0.w>=.5&&uCutE>-8.&&dot(vP-uSC,uCutN)>uCutE)discard;
 #endif
 vec3 V=normalize(vV),N=normalize(vN);float NV=dot(N,V);
@@ -169,7 +193,7 @@ else if(m==15){vec3 ec=vec3(vP.x>0.?.285:-.285,15.275,1.585);vec3 d=normalize(vP
 // maladies
 if(vD1.a>.001){float k=vD1.a*clamp(.62+.75*n1+.2*n2,0.,1.);a=mix(a,vD1.rgb*(.7+.5*n2),k);wet*=1.-.3*k;}
 for(int i=0;i<uNL;i++){if(uL[i].w<=0.)continue;float d=distance(vP,uL[i].xyz)/uL[i].w+(n1-.5)*.5+(n2-.5)*.18;float k=smoothstep(1.,.55,d)*uLC[i].a;float rg=smoothstep(.35,0.,abs(d-.95))*uLC[i].a;a=mix(a,uLC[i].rgb*(.7+.5*n2),k);a=mix(a,vec3(.55,.05,.04),rg*.4);}
-if(back&&(uClip.w<900.||uCutE>-8.||uHalf>-9.)){vec3 c=a*(.62+.25*n2);if(m==9)c=mix(vec3(.62,.50,.40),a,.35);if(m==0)c=a*vec3(.85,.62,.5);o=vec4(tone(c*.95),1.);return;}
+if(back&&(uClip.w<900.||uCutE>-8.||uHalf>-9.||uFen.w>0.)){vec3 c=a*(.62+.25*n2);if(m==9)c=mix(vec3(.62,.50,.40),a,.35);if(m==0)c=a*vec3(.85,.62,.5);o=vec4(tone(c*.95),1.);return;}
 if(hg!=0.){vec3 dx=dFdx(vV),dy=dFdy(vV);float hx=dFdx(hg),hy=dFdy(hg);vec3 r1=cross(dy,N),r2=cross(N,dx);float dt=dot(dx,r1);float lod=clamp(1.35-length(dx)*42.,0.,1.);vec3 g=sign(dt)*(hx*r1+hy*r2);N=normalize(abs(dt)*N+g*lod);NV=dot(N,V);}
 NV=max(NV,.10);float occ=mix(1.,smoothstep(-.75,.25,cav),.75);
 vec3 L1=normalize(vec3(-.5,.72,.62)),L2=normalize(vec3(.85,.05,.35)),L3=normalize(vec3(.35,.5,-.8));
@@ -206,7 +230,7 @@ function initGL(cv) {
   const n = G.parts.length; const S = new Float32Array(TW * 4 * 4), D = G.D = new Float32Array(TW * 4 * 4);
   const C = new THREE.Color();
   for (const p of G.parts) {
-    let [h, m] = MAT[p.y]; for (const [re, hh, mm] of MATB) if (re.test(p.b) && !(p.y === 'os') && !(p.y === 'mu') && !(p.y === 'np' && /spinal/.test(p.b))) { h = hh; m = mm; break }
+    let [h, m] = MAT[p.y]; for (const [re, hh, mm] of /^(ar|ve|np|li|ly|sg)$/.test(p.y) ? MATV : MATB) if (re.test(p.b) && !(p.y === 'os') && !(p.y === 'mu') && p.y !== 'np') { h = hh; m = mm; break }
     p.mt = m; p.si = SYS.findIndex(s => s[0] === p.sy); C.set(h); const v = .92 + .16 * ((p.k * 7919 % 101) / 101); const o = p.k * 4;
     S.set([C.r * v, C.g * v, C.b * v, m], o); S.set([...p.ax, Math.max(.01, p.hl)], TW * 4 + o); S.set([...p.c, p.si], TW * 8 + o);
     let mo = 0; for (const [re, k] of MOV) if (re.test(p.b)) { mo = k; break } if (p.b === 'vertebra') mo = 0;
@@ -221,12 +245,12 @@ function initGL(cv) {
   }
   const tex = a => { const t = new THREE.DataTexture(a, TW, 4, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t };
   const tS = tex(S), tD = G.tD = tex(D);
-  Object.assign(U, { tS: { value: tS }, tD: { value: tD }, uT: { value: 0 }, uBV: { value: 0 }, uBA: { value: 0 }, uPump: { value: 1 }, uBr: { value: 0 }, uEx: { value: 0 }, uPh: { value: 0 }, uTrem: { value: 0 }, uAsc: { value: 0 }, uHS: { value: 1 }, tN: { value: bruit3D() }, uSC: { value: V3(0, 0, 0) }, uSO: { value: V3(0, 0, 0) }, uAng: { value: 0 }, uSS: { value: 1 }, uCutE: { value: -9 }, uCutN: { value: V3(0, 0, 1) }, uHalf: { value: -10 }, uRev: { value: new Float32Array(16).fill(99) }, uClip: { value: new THREE.Vector4(0, 0, 1, 999) }, uNL: { value: 0 }, uL: { value: Array.from({ length: NLES }, () => new THREE.Vector4()) }, uLC: { value: Array.from({ length: NLES }, () => new THREE.Vector4()) } });
+  Object.assign(U, { tS: { value: tS }, tD: { value: tD }, uT: { value: 0 }, uBV: { value: 0 }, uBA: { value: 0 }, uPump: { value: 1 }, uBr: { value: 0 }, uEx: { value: 0 }, uPh: { value: 0 }, uTrem: { value: 0 }, uAsc: { value: 0 }, uHS: { value: 1 }, tN: { value: bruit3D() }, uSC: { value: V3(0, 0, 0) }, uSO: { value: V3(0, 0, 0) }, uAng: { value: 0 }, uSS: { value: 1 }, uCutE: { value: -9 }, uCutN: { value: V3(0, 0, 1) }, uHalf: { value: -10 }, uRev: { value: new Float32Array(20).fill(99) }, uClip: { value: new THREE.Vector4(0, 0, 1, 999) }, uFen: { value: new THREE.Vector4(0, 0, 0, 0) }, uNL: { value: 0 }, uL: { value: Array.from({ length: NLES }, () => new THREE.Vector4()) }, uLC: { value: Array.from({ length: NLES }, () => new THREE.Vector4()) } });
   const geo = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', G.aPos); g.setAttribute('nrm', G.aN); g.setAttribute('pid', G.aI); return g };
   G.aPos = new THREE.BufferAttribute(G.pos, 3); G.aN = new THREE.BufferAttribute(G.nrm, 4, true); G.aI = new THREE.BufferAttribute(G.pid, 1);
   const mat = (pass, disc, x = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: U, defines: { PASS: pass, ...(disc ? { DISC: 1 } : {}) }, side: disc ? THREE.DoubleSide : THREE.FrontSide, ...x });
   const mk = (pass, disc, cap, x) => { const g = geo(); g.setIndex(new THREE.BufferAttribute(new Uint32Array(cap), 1)); g.index.setUsage(THREE.DynamicDrawUsage); g.setDrawRange(0, 0); const o = new THREE.Mesh(g, mat(pass, disc, x)); o.frustumCulled = false; o.visible = false; return o };
-  G.op = mk(0, 0, G.tot[0]); G.od = mk(0, 1, G.tot[0]); G.od.renderOrder = 1; G.gh = mk(1, 1, G.tot[1], { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.FrontSide }); G.gh.renderOrder = 5;
+  G.op = mk(0, 0, Math.min(G.tot[0], 3.6e6)); G.od = mk(0, 1, Math.min(G.tot[0], 3e6)); G.od.renderOrder = 1; G.gh = mk(1, 1, G.tot[1], { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.FrontSide }); G.gh.renderOrder = 5;
   G.scene.add(G.op, G.od, G.gh);
   G.pickS = new THREE.Scene(); G.picks = [G.op, G.od].map((o, i) => { const m = new THREE.Mesh(o.geometry, mat(2, i, i ? {} : { side: THREE.DoubleSide })); m.frustumCulled = false; G.pickS.add(m); return m }); G.pickRT = new THREE.WebGLRenderTarget(1, 1);
   G.peau = find('skin'); G.temoin = find('external oblique', 'G');
@@ -238,37 +262,47 @@ function initSol() {
   m.rotation.x = -Math.PI / 2; m.position.y = -.08; m.renderOrder = -1; G.sol = m; G.scene.add(m);
 }
 
-/* ---------- sang ---------- */
-const NS = 160;
+/* ---------- sang ----------
+   Chaque vaisseau a sa ligne centrale. Les globules avancent dessus, jamais à côté : ils suivent la même
+   respiration, la même pulsation et la même extraction que le vaisseau qui les contient. */
+const LP2 = 1024;
 function initSang() {
-  const F = G.flux, n = F.length, T = new Float32Array(NS * n * 4), W = new Float32Array(n * 4);
-  F.forEach((f, i) => {
-    const col = f.g.map(s => s[1] === 'a' ? 1 : s[1] === 'v' ? 0 : .5);
-    for (let k = 0; k < NS; k++) {
-      const u = k / (NS - 1); let s = f.g.findIndex(g => u <= g[3]); if (s < 0) s = f.g.length - 1; const g = f.g[s]; let o = col[s];
-      if (g[1] === 'c') { const w = (u - g[2]) / Math.max(.001, g[3] - g[2]); const a = f.g[s - 1]?.[1] === 'v' ? 0 : 1; o = a ? 1 - w : w }
-      const r = /orte|cave|Oreil|Ventr|pulmonaire/.test(g[0]) ? .075 : /iliaque|porte|commune|céphalique|fémor|Sinusoïdes|Glom|Pulpe|Villos/.test(g[0]) ? .045 : g[1] === 'c' ? .05 : .022;
-      T.set([f.p[k * 3], f.p[k * 3 + 1], f.p[k * 3 + 2], Math.round(o * 100) + clamp(r * 9, 0, .99)], (i * NS + k) * 4);
-    }
-    f.ph = Math.random(); f.sp = 1; f.dn = 1; f.tsp = 1; f.tdn = 1;
-  });
-  const t = new THREE.DataTexture(T, NS, n, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; const w = G.tW = new THREE.DataTexture(W, n, 1, THREE.RGBAFormat, THREE.FloatType); w.needsUpdate = true;
-  const A = [], B = []; F.forEach((f, i) => { const c = Math.round((f.id.startsWith('poumon') ? 9 : f.id.startsWith('coeur') ? 9 : 5.2) * f.L / 100 * (.6 + f.r * .09)); for (let k = 0; k < c; k++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()); A.push(Math.cos(a) * r, Math.sin(a) * r, (Math.random() - .5) * 2); B.push(i, (k + Math.random()) / c, Math.random()) } });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); g.setAttribute('b', new THREE.Float32BufferAttribute(B, 3));
-  G.uB = { tF: { value: t }, tW: { value: w }, uK: { value: 0 }, uPx: { value: 800 }, uBox: { value: new THREE.Vector4(0, 0, 0, -1) }, uExt: { value: 0 }, uT: U.uT, uSC: U.uSC, uSO: U.uSO, uAng: U.uAng, uSS: U.uSS, uRevB: { value: 99 }, uEx: U.uEx };
+  const Z = G.sangBrut, b = Uint8Array.from(atob(Z.c), c => c.charCodeAt(0)); let k = 0; const v = () => { let x = 0, s = 0, c; do { c = b[k++]; x += (c & 127) * 2 ** s; s += 7 } while (c & 128); return x % 2 ? -(x + 1) / 2 : x / 2 };
+  const R = G.runs = [], pts = []; G.codes = Z.codes.map(([id, r, e]) => ({ id, r, e, sp: 1, dn: 1, tsp: 1, tdn: 1 })); G.codes.push({ id: 'poumonE', r: 7, e: 7, sp: 1, dn: 1, tsp: 1, tdn: 1 });
+  for (let i = 0; i < Z.n; i++) { const c = v(), a = v(), p = v(), n = v(), o = pts.length / 4, l = [0, 0, 0, 0]; let L = 0, rm = 0; for (let j = 0; j < n; j++) { const q = [...l]; for (let w = 0; w < 4; w++) l[w] += v(); if (j) L += Math.hypot(l[0] - q[0], l[1] - q[1], l[2] - q[2]) / 1000; rm = Math.max(rm, l[3] / 1000); pts.push(l[0] / 1000, l[1] / 1000, l[2] / 1000, l[3] / 1000) } let s = 0; for (let j = 0; j < n; j++) s += pts[(o + j) * 4 + 3]; R.push({ c, a, p, n, o, L: Math.max(.02, L), r: s / n, ph: Math.random() * 7 }) }
+  const H = Math.ceil(pts.length / 4 / LP2), T = new Float32Array(LP2 * H * 4); T.set(pts); const n = R.length, RW = 512, RH = Math.ceil(n / RW), W = new Float32Array(RW * RH * 4), M = new Float32Array(RW * RH * 4);
+  R.forEach((r, i) => { M.set([r.o, r.n, r.p, r.a], i * 4); r.v = r.a ? .55 + 30 * Math.min(r.r, .1) : .4 + 17 * Math.min(r.r, .1) });
+  const tx = (a, w, h) => { const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t }; G.tW = tx(W, RW, RH);
+  const A = [], B = []; R.forEach((r, i) => { const c = Math.max(1, Math.round(r.L * (r.r < .004 ? 5 : 8 + 330 * Math.min(r.r, .1)))); for (let j = 0; j < c; j++) { const a = Math.random() * 6.283, q = Math.sqrt(Math.random()); A.push(Math.cos(a) * q, Math.sin(a) * q, Math.random()); B.push(i, (j + Math.random()) / c, Math.random()) } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); g.setAttribute('b', new THREE.Float32BufferAttribute(B, 3)); G.nGlob = A.length / 3;
+  G.uB = { tP: { value: tx(T, LP2, H) }, tM: { value: tx(M, RW, RH) }, tW: { value: G.tW }, tS: U.tS, tD: U.tD, uK: { value: 0 }, uPx: { value: 800 }, uExt: { value: 0 }, uT: U.uT, uSC: U.uSC, uSO: U.uSO, uAng: U.uAng, uSS: U.uSS, uRevB: { value: 99 }, uEx: U.uEx, uBr: U.uBr, uClip: U.uClip };
   const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: G.uB, transparent: true, depthWrite: false, depthTest: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `precision highp float;precision highp sampler2D;uniform mat4 modelViewMatrix,projectionMatrix;uniform sampler2D tF,tW;uniform float uK,uPx,uExt,uRevB;uniform vec4 uBox;${EXT}
-in vec3 position,b;out vec3 vC;out float vA;
-void main(){int i=int(b.x+.5);vec4 w=texelFetch(tW,ivec2(i,0),0);float t=fract(b.y+w.x)*${NS - 1}.;int k=int(t);vec4 p0=texelFetch(tF,ivec2(k,i),0),p1=texelFetch(tF,ivec2(min(k+1,${NS - 1}),i),0);
-vec3 p=mix(p0.xyz,p1.xyz,fract(t));float r=fract(p0.w)/9.;float ox=floor(p0.w)/100.;p+=position*r;
-vA=b.z<w.y?1.:0.;if(p.y>uRevB)vA=0.;
-if(uExt>.01){float ins=distance(p,uBox.xyz)<uBox.w?1.:0.;p=mix(p,ry((p-uSC)*uSS)+uSC+uSO,uExt);vA*=mix(1.,ins,uExt);}
-vA*=uK;float e=min(t,${NS - 1}.-t);vA*=smoothstep(0.,2.,e);vC=mix(vec3(.08,.25,.86),vec3(.90,.05,.04),ox);
-vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=vA<.01?vec4(0.,0.,9.,1.):projectionMatrix*mv;gl_PointSize=clamp(uPx*(.030+r*.22)/-mv.z,2.2,30.);}`,
-    fragmentShader: `precision highp float;in vec3 vC;in float vA;out vec4 o;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;float h=smoothstep(1.,.55,r)*.92;float c=exp(-dot(q-vec2(-.3,-.35),q-vec2(-.3,-.35))*7.);vec3 k=mix(vC*(1.05-.45*r),vec3(1.),c*.62);o=vec4(k*h*vA,h*vA);}` });
+    vertexShader: `precision highp float;precision highp int;precision highp sampler2D;uniform mat4 modelViewMatrix,projectionMatrix;uniform sampler2D tP,tM,tW,tS,tD;uniform float uK,uPx,uExt,uRevB,uEx,uBr,uT;uniform vec4 uClip;${EXT}
+in vec3 position,b;out vec3 vC,vD;out float vA,vS;
+vec4 pt(int i){return texelFetch(tP,ivec2(i%${LP2},i/${LP2}),0);}
+void main(){int i=int(b.x+.5);ivec2 ir=ivec2(i%${512},i/${512});vec4 w=texelFetch(tW,ir,0),m=texelFetch(tM,ir,0);int o=int(m.x+.5),n=int(m.y+.5),id=int(m.z+.5);
+float ro=length(position.xy);float t=fract(b.y+w.x*(1.-.55*ro*ro))*float(n-1);int k=min(int(t),n-2);vec4 p0=pt(o+k),p1=pt(o+k+1);vec4 q=mix(p0,p1,fract(t));
+vec3 d=p1.xyz-p0.xyz;d=d/max(1e-5,length(d));vec3 N=normalize(cross(d,abs(d.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.))),B=cross(d,N);
+vec3 p=q.xyz+(N*position.x+B*position.y)*q.w*.66;
+vec4 d0=texelFetch(tD,ivec2(id,0),0),s3=texelFetch(tS,ivec2(id,3),0);float mo=s3.w;
+if(mo==2.){vec3 c=vec3(p.x>0.?.35:-.3,12.9,.8);p=c+(p-c)*(1.+vec3(.05,.035,.06)*uBr);}
+else if(mo==4.)p.y-=uBr*.075*smoothstep(10.1,11.4,p.y);
+else if(mo==5.){float e=smoothstep(10.2,11.7,p.y)*(1.-smoothstep(13.3,14.,p.y))*(1.-smoothstep(1.5,1.9,abs(p.x)));p.z+=uBr*.06*e*smoothstep(.5,1.5,p.z);p.x*=1.+.016*uBr*e;}
+float cp=dot(p,uClip.xyz);p+=s3.xyz*uEx;p+=texelFetch(tD,ivec2(id,3),0).xyz;
+vA=b.z<w.y?1.:0.;if(q.y>uRevB||cp>uClip.w)vA=0.;if(max(d0.x,d0.y)<.01)vA=0.;
+if(d0.w>.0005)p=mix(p,ry((p-uSC)*uSS)+uSC+uSO,d0.w);vA*=mix(1.,d0.w,uExt);
+vA*=uK;float e=min(t,float(n-1)-t);vA*=smoothstep(0.,.5,e+.12);vC=mix(vec3(.10,.22,.80),vec3(.86,.045,.035),m.w);
+vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=vA<.01?vec4(0.,0.,9.,1.):projectionMatrix*mv;float R=max(.0036,min(q.w*.40,.030));vS=uPx*R*2./-mv.z;gl_PointSize=clamp(vS,1.7,64.);
+float a=b.z*40.+uT*(.6+b.y*1.8),c2=position.z*6.28;vD=normalize(vec3(sin(a)*cos(c2),cos(a),sin(a)*sin(c2)));}`,
+    /* disque biconcave en relief dès qu'il est assez grand à l'écran */
+    fragmentShader: `precision highp float;in vec3 vC,vD;in float vA,vS;out vec4 o;void main(){vec2 q=gl_PointCoord*2.-1.;q.y=-q.y;float r=dot(q,q);
+if(vS<5.){if(r>1.)discard;float h=smoothstep(1.,.55,r)*.92;float c=exp(-dot(q-vec2(-.3,.35),q-vec2(-.3,.35))*7.);o=vec4(mix(vC*(1.05-.45*r),vec3(1.),c*.45)*h*vA,h*vA);return;}
+const float T=.36;vec3 D=vD;float k=1./(T*T)-1.;float A=1.+k*D.z*D.z,Bq=k*(q.x*D.x+q.y*D.y)*D.z,C=r+k*pow(q.x*D.x+q.y*D.y,2.)-1.;float dl=Bq*Bq-A*C;if(dl<0.)discard;float z=(-Bq+sqrt(dl))/A;vec3 P=vec3(q,z);float ax=dot(P,D);vec3 rd=P-D*ax;float ra=length(rd);vec3 n=normalize(rd+D*ax/(T*T));
+float cr=smoothstep(.72,.10,ra);n=normalize(n-rd/max(ra,1e-3)*sin(clamp(ra/.72,0.,1.)*3.1416)*.85*step(0.,1.));
+vec3 L=normalize(vec3(-.45,.7,.6));float df=max(0.,dot(n,L));vec3 c=vC*(.34+.95*df)*(1.-.30*cr);c+=vec3(1.,.85,.8)*pow(max(0.,dot(n,normalize(L+vec3(0.,0.,1.)))),26.)*.45;c+=vC*pow(1.-abs(n.z),2.)*.35;float ed=smoothstep(0.,.10,dl);o=vec4(c*ed*vA,ed*vA);}` });
   G.blood = new THREE.Points(g, m); G.blood.frustumCulled = false; G.blood.renderOrder = 6; G.scene.add(G.blood);
 }
-function fluxPos(f, u) { const t = clamp(u) * (NS - 1), k = Math.min(NS - 2, Math.floor(t)), w = t - k, p = f.p; return V3(lerp(p[k * 3], p[k * 3 + 3], w), lerp(p[k * 3 + 1], p[k * 3 + 4], w), lerp(p[k * 3 + 2], p[k * 3 + 5], w)) }
+function fluxPos(f, u) { const N = f.p.length / 3, t = clamp(u) * (N - 1), k = Math.min(N - 2, Math.floor(t)), w = t - k, p = f.p; return V3(lerp(p[k * 3], p[k * 3 + 3], w), lerp(p[k * 3 + 1], p[k * 3 + 4], w), lerp(p[k * 3 + 2], p[k * 3 + 5], w)) }
 
 /* ---------- arcs entre organes ---------- */
 function ancre(id) { const o = ORG[id]; if (o.at) return V3(...o.at); const l = G.byBase.get(o.m) || []; const p = l.find(p => p.s === 'G') || l[0]; if (id === 'muscles') return V3(p.c[0], p.c[1], p.c[2] + .3); return V3(...p.c) }
@@ -314,6 +348,7 @@ let dernier = 0, tic = 0;
 function majPieces(dt, t) {
   const k = 1 - Math.exp(-dt * 6.5), kk = 1 - Math.exp(-dt * 4), kh = 1 - Math.exp(-dt * 10), D = G.D; let bouge = false;
   for (const p of G.parts) {
+    if (p.ini && p.a === p.ta && p.g === p.tg && p.h === p.th && p.e === p.te && p.ck === p.tk && p.dd === p.td && p.gg === p.tgg && p.of[0] === p.tof[0] && p.of[1] === p.tof[1] && p.of[2] === p.tof[2] && p.cc[0] === p.tc[0] && p.cc[1] === p.tc[1] && p.cc[2] === p.tc[2]) continue;
     let b = false; const f = (c, tg, q) => { const d = tg - p[c]; if (d === 0) return; p[c] = Math.abs(d) < .0015 ? tg : p[c] + d * q; b = true };
     f('a', p.ta, k); f('g', p.tg, k); f('h', p.th, kh); f('e', p.te, kk); f('ck', p.tk, k); f('dd', p.td, k); f('gg', p.tgg, k);
     for (let j = 0; j < 3; j++) { const d = p.tof[j] - p.of[j]; if (d) { p.of[j] = Math.abs(d) < .0005 ? p.tof[j] : p.of[j] + d * k; b = true } if (p.tc[j] !== p.cc[j]) { p.cc[j] = p.ck < .02 ? p.tc[j] : lerp(p.cc[j], p.tc[j], .2); if (Math.abs(p.cc[j] - p.tc[j]) < .002) p.cc[j] = p.tc[j]; b = true } }
@@ -326,8 +361,8 @@ function majPieces(dt, t) {
 /* Quelle pièce dessiner, avec quel shader et quel niveau de détail. */
 const _c = new THREE.Vector3();
 function trier(t) {
-  const rev = U.uRev.value, H = U.uHalf.value, HS = U.uHS.value, cl = U.uClip.value, cut = U.uCutE.value > -8, ech = G.h / (2 * Math.tan(14 * Math.PI / 180)), cam3 = G.cam, eclate = etat.ex > .02, clip = cl.w < 900, tol = G.tol || 4.6;
-  const nu = !clip && !eclate && H < -9 && rev[2] > 50 && !etat.ext; const peau = nu && G.peau && G.peau.a > .995, mus = nu && G.temoin && G.temoin.a > .995 && !G.creux;
+  const rev = U.uRev.value, H = U.uHalf.value, HS = U.uHS.value, cl = U.uClip.value, fen = U.uFen.value, cut = U.uCutE.value > -8, ech = G.h / (2 * Math.tan(14 * Math.PI / 180)), cam3 = G.cam, eclate = etat.ex > .02, clip = cl.w < 900, tol = G.tol || 4.6;
+  const nu = !clip && !(fen.w > 0) && !eclate && H < -9 && rev[2] > 50 && !etat.ext; const demi = H > -.05 && HS === G.peau.si && !clip && !(fen.w > 0) && !eclate && rev[2] > 50 && !etat.ext && G.peau.a > .995; const peau = nu && G.peau && G.peau.a > .995, mus = nu && G.temoin && G.temoin.a > .995 && !G.creux;
   let plus = false, diff = false; const cul = !eclate && cam.d < 26; if (cul) cam3.updateMatrixWorld();
   for (const p of G.parts) {
     let c = p.a > .01 ? (p.a < .995 ? 2 : 1) : 0, g = p.g > .004 ? 1 : 0; const sy = p.si;
@@ -335,19 +370,19 @@ function trier(t) {
       if (rev[sy] < 50) { if (rev[sy] < p.bx[1]) c = 0; else if (rev[sy] < p.by[1] + .3) c = 2 }
       if (c && H > -9 && sy === HS) { if (p.by[0] < H) c = 0; else if (p.bx[0] < H) c = 2 }
       if (c && clip && p.e < .5) { const lo = cl.x * p.bx[0] + cl.y * p.bx[1] + cl.z * p.bx[2], hi = cl.x * p.by[0] + cl.y * p.by[1] + cl.z * p.by[2]; if (lo > cl.w) c = 0; else if (hi > cl.w) c = 2 }
-      if (c && cut && p.e > .5) c = 2; if (c && peau && p.sy !== 'pe' && p.sy !== 'se') c = 0; if (c && mus && /co|re|di|ur|en|ne/.test(p.sy)) c = 0;
+      if (c && fen.w > 0) { const dx = p.mid[0] - fen.x, dy = p.mid[1] - fen.y, dz = p.mid[2] - fen.z, e = Math.sqrt(dx * dx + dy * dy + dz * dz); if (e - p.rad * 1.05 > fen.w) c = 0; else if (e + p.rad * 1.05 > fen.w) c = 2 } if (c && cut && p.e > .5) c = 2; if (c && peau && p.sy !== 'pe' && p.sy !== 'se') c = 0; if (c && mus && /co|re|di|ur|en|ne|li/.test(p.sy)) c = 0; if (c && demi && (p.bx[0] > H + .02 || p.sy === 'li' || p.sy === 'ly') && !/^(pe|se|mu|os)$/.test(p.sy)) c = 0; if (c && demi && p.bx[0] > H + .02 && (p.sy === 'mu' || p.sy === 'os')) c = 0;
     }
     let l = 0; if (c || g) {
       _c.set(p.mid[0], p.mid[1], p.mid[2]); if (p.e > .01) { _c.add(U.uSO.value) } const tl = p.e > .3 ? tol * .5 : p.rad < 1.6 && p.ord === 5 ? tol * .7 : tol, ds = Math.max(.3, _c.distanceTo(cam3.position) - p.rad), px = ech / ds;
       if (cul && p.e < .01) { _c.applyMatrix4(cam3.matrixWorldInverse); const m = p.rad * 1.5 + .5, z = -_c.z, tx = .2493 * G.w / G.h * 1.0, ox = (G.off?.[0] || 0) / G.h * .4986, oy = (G.off?.[1] || 0) / G.h * .4986; if (z + m < 0 || Math.abs(_c.x - ox * z) > tx * z + m * 1.1 || Math.abs(_c.y + oy * z) > .2493 * z + m * 1.1) c = g = 0 }
-      l = p.lo.length - 1; while (l > 0 && p.are[l] * px > tl) l--;
+      l = p.lo.length - 1; if (p.dm) { const w = p.dm * .01 * px; if (w < .30 && p.e < .01 && !p.h) c = g = 0; else l = w < 3.2 ? l : w < 11 ? Math.min(1, l) : 0 } else while (l > 0 && p.are[l] * px > tl) l--;
     }
     const gl = g ? Math.max(Math.min(1, p.lo.length - 1), Math.min(p.lo.length - 1, l)) : 0, key = c * 100 + g * 10 + l + gl * .1;
     if (key !== p.key) { diff = true; if ((c && !p.nc) || (g && !p.ng) || (c !== p.nc && c === 2)) plus = true } p.nk = key; p.xc = c; p.xg = g; p.xl = l; p.xgl = gl;
   }
   if (!plus && !(diff && t - dernier > .3)) return; dernier = t; const L = G.ordre ||= [...G.parts].sort((a, b) => a.ord - b.ord);
   let n0 = 0, n1 = 0, n2 = 0; const a0 = G.op.geometry.index.array, a1 = G.od.geometry.index.array, a2 = G.gh.geometry.index.array;
-  for (const p of L) { p.key = p.nk; p.nc = p.xc; p.ng = p.xg; if (p.xc) { const [i, m] = p.lo[p.xl]; if (p.xc === 1) { a0.set(G.idx.subarray(i, i + m), n0); n0 += m } else { a1.set(G.idx.subarray(i, i + m), n1); n1 += m } } if (p.xg) { const [i, m] = p.lo[p.xgl]; if (n2 + m <= a2.length) { a2.set(G.idx.subarray(i, i + m), n2); n2 += m } } }
+  for (const p of L) { p.key = p.nk; p.nc = p.xc; p.ng = p.xg; if (p.xc) { let q = p.xl; const dest = p.xc === 1 ? a0.length - n0 : a1.length - n1; while (q < p.lo.length - 1 && p.lo[q][1] > dest) q++; const [i, m] = p.lo[q]; if (m > dest) continue; if (p.xc === 1) { a0.set(G.idx.subarray(i, i + m), n0); n0 += m } else { a1.set(G.idx.subarray(i, i + m), n1); n1 += m } } if (p.xg) { const [i, m] = p.lo[p.xgl]; if (n2 + m <= a2.length) { a2.set(G.idx.subarray(i, i + m), n2); n2 += m } } }
   for (const [m, n] of [[G.op, n0], [G.od, n1], [G.gh, n2]]) { const x = m.geometry.index; if (n) { x.clearUpdateRanges(); x.addUpdateRange(0, n); x.needsUpdate = true } m.geometry.setDrawRange(0, n); m.visible = n > 0 } G.picks[0].visible = n0 > 0; G.picks[1].visible = n1 > 0; G.nt = [n0 / 3, n1 / 3, n2 / 3];
 }
 
@@ -385,9 +420,9 @@ function majVie(dt) {
   souffle += dt * etat.fr / 60; U.uBr.value = (.5 - .5 * Math.cos(souffle * 6.283)) * (1 + etat.effort * 1.1) * (etat.amp ?? 1);
 }
 function majSang(dt) {
-  const W = G.tW.image.data; const base = 1.5 * (etat.fc / 68) ** .85, pul = .45 + 1.5 * bosse(phase, .36, .46, .8);
   if (etat.sang < .005 && !etat.sangT) { etat.sang = 0; G.uB.uK.value = 0; G.blood.visible = false; return }
-  G.flux.forEach((f, i) => { f.sp = lerp(f.sp, f.tsp, dt * 2); f.dn = lerp(f.dn, f.tdn, dt * 2); f.ph = (f.ph + dt * base * pul * (.35 + .65 * f.sp) / (f.L / 100)) % 1; W[i * 4] = f.ph; W[i * 4 + 1] = f.dn }); G.tW.needsUpdate = true;
+  const W = G.tW.image.data, base = 1.15 * (etat.fc / 68) ** .85, sys = .35 + 1.75 * bosse(phase, .36, .46, .8), vei = .82 + .3 * U.uBr.value; for (const c of G.codes) { c.sp = lerp(c.sp, c.tsp, dt * 2); c.dn = lerp(c.dn, c.tdn, dt * 2) }
+  const R = G.runs; for (let i = 0; i < R.length; i++) { const r = R[i], c = G.codes[r.c]; r.ph += dt * base * (r.a ? lerp(1, sys, clamp(r.r * 40, .25, 1)) : vei) * r.v * (.3 + .7 * c.sp) / r.L; if (r.ph > 4000) r.ph = 0; W[i * 4] = r.ph; W[i * 4 + 1] = c.dn } G.tW.needsUpdate = true;
   etat.sang = lerp(etat.sang, etat.sangT, 1 - Math.exp(-dt * 3)); G.uB.uK.value = etat.sang; G.blood.visible = etat.sang > .01;
 }
 
@@ -396,7 +431,6 @@ function extraire(ps, o = {}) {
   const set = new Set(ps), b = boite(ps); for (const p of G.parts) if (!set.has(p) && p.e > 0) { p.e = 0; p.te = 0; p.a = 0 }
   U.uSC.value.copy(b.c); etat.ext = set; etat.extB = b; const r = Math.max(b.h, b.w); etat.scale = 1; const th = o.th ?? cam.tth, dir = V3(Math.sin(th), 0, Math.cos(th)); const av = o.sur ? 0 : clamp(1.2 + r * 1.1, 1.4, 5); etat.so = dir.multiplyScalar(av); etat.so.y = o.sur ? 0 : (b.c.y < 3 ? .6 : 0);
   for (const p of ps) p.e = 0; U.uAng.value = 0; U.uSO.value.set(0, 0, 0); etat.extK = 0; etat.xt = 1; etat.spin = reduit || o.sur ? 0 : .38; U.uCutE.value = -9; U.uCutN.value.set(0, 0, 1);
-  G.uB.uBox.value.set(b.c.x, b.c.y, b.c.z, Math.max(b.h, b.w) * .86);
   const R = Math.hypot(b.w, b.h * .6); cadrer(b.c.clone().add(etat.so), Math.max(b.h, R * .7), R, { th, ph: 1.4, pad: 1.12, k: 3.6 });
 }
 function ranger() { etat.xt = 0; etat.spin = 0; U.uCutE.value = -9; etat.quit = 1; }
@@ -425,37 +459,72 @@ function rendre() {
 }
 
 /* ---------- plongée dans un vaisseau ---------- */
+/* grandeurs usuelles de l'adulte au repos : [vitesse moyenne cm/s, pression mmHg, saturation %] */
+function mesures(g, mm) {
+  const n = g[0], a = g[1];
+  if (/Oreillette gauche/.test(n)) return ['8', 98, 'cavité']; if (/Ventricule gauche/.test(n)) return ['120 / 8', 98, 'cavité']; if (/Oreillette droite/.test(n)) return ['4', 72, 'cavité']; if (/Ventricule droit/.test(n)) return ['25 / 4', 72, 'cavité'];
+  if (a === 'c') return /alvéoles/.test(n) ? ['10', null, 'cap'] : /foie/.test(n) ? ['5', 65, 'sin'] : /rein/.test(n) ? ['50', 97, 'cap'] : ['30 à 15', null, 'cap']; if (a === 'c0') return ['5', 65, 'sin'];
+  if (/ulmon|poumon|lingul/.test(n) || /segmentaire|lobaire/.test(n)) return a === 'a' ? ['8', 98] : ['25 / 10', 72]; if (/porte|mésentérique|splénique|colique|jéjunal|sigmoïde/.test(n) && a === 'v') return ['5 à 10', 80]; if (/rénale/.test(n) && a === 'v') return ['5', 85]; if (/Sinus coronaire|du cœur/.test(n)) return ['5', 30];
+  if (a === 'a') return [mm > 5 ? '120 / 78' : mm > 2.4 ? '115 / 75' : mm > 1.2 ? '100 / 70' : '80 / 60', 98]; return [/cave/.test(n) ? '2 à 6' : mm > 6 ? '4 à 8' : '8 à 15', 72];
+}
+function vitesse(g, mm) { if (g[1] === 'c') return '0,05 à 0,1 cm/s'; if (g[1] === 'c0') return '0,05 cm/s'; if (/Oreil|Ventr/.test(g[0])) return 'remplissage puis éjection'; const v = g[1] === 'a' ? (/orte|Tronc pulm/.test(g[0]) ? 20 : mm > 5 ? 30 : mm > 2.5 ? 20 : mm > 1.2 ? 12 : 6) : /cave/.test(g[0]) ? 15 : mm > 6 ? 12 : mm > 2.5 ? 7 : 3; return '≈ ' + v + ' cm/s' }
 function creerPlongee() {
-  const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(74, 1, .02, 90), P = { on: false, u: 0, v: 1 }; const K = 17, N = 1500;
-  const uni = { uT: U.uT, uPh: U.uPh, u0: { value: 0 } };
-  const wall = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: uni, vertexShader: `attribute float ox;varying vec3 w,n,v;varying float o;uniform float uPh;void main(){o=ox;w=position;n=normal;vec3 p=position+normal*.05*exp(-uPh*4.);vec4 m=modelViewMatrix*vec4(p,1.);v=m.xyz;gl_Position=projectionMatrix*m;n=mat3(modelViewMatrix)*normal;}`, fragmentShader: `varying vec3 w,n,v;varying float o;uniform float uT;${NOISE}
-void main(){float d=length(v);float c=ns(w*vec3(5.)),g=ns(w*17.);float cell=smoothstep(.90,.995,1.-abs(2.*ns(w*4.+g*.35)-1.));vec3 a=mix(vec3(.085,.022,.075),vec3(.19,.018,.015),o)*(.45+.75*c+.30*g);a=mix(a,a*vec3(1.9,1.5,1.3),cell*.35);vec3 N=normalize(-n);vec3 V=normalize(-v);float h=c*.10+g*.035-cell*.008;vec3 dx=dFdx(v),dy=dFdy(v);vec3 r1=cross(dy,N),r2=cross(N,dx);float dt=dot(dx,r1);N=normalize(abs(dt)*N+sign(dt)*(-dFdx(h)*r1-dFdy(h)*r2)*clamp(1.4-d*.12,0.,1.));
-float li=1./(1.+d*d*.055);vec3 L=normalize(V+vec3(.25,.45,0.));float nv=max(0.,dot(N,V));vec3 k=a*(.05+1.75*max(0.,dot(N,L))*li)+mix(vec3(.55,.45,.85),vec3(1.,.55,.40),o)*pow(max(0.,dot(N,normalize(L+V))),34.)*.20*li+a*pow(1.-nv,2.)*.6*li;vec3 f=mix(vec3(.010,.004,.016),vec3(.035,.004,.004),o);k=mix(f,k,exp(-d*.135));k=k/(k+.62)*1.45;gl_FragColor=vec4(pow(k,vec3(1./2.2)),1.);}` }));
+  const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(74, 1, .02, 90), P = { on: false, u: 0, v: 1, lx: 0, ly: 0 }; const K = 17;
+  const uni = { uT: U.uT, uPh: U.uPh, uOn: { value: 1 }, uPar: { value: 0 } };
+  const wall = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: uni, vertexShader: `attribute float ox,rr;attribute vec2 st;varying vec3 w,n,v,tt;varying float o,R;varying vec2 s;uniform float uPh,uOn;attribute vec3 tg;void main(){o=ox;w=position;s=st;R=rr;vec3 p=position+normal*rr*.055*exp(-uPh*4.)*step(.5,ox)*uOn;vec4 m=modelViewMatrix*vec4(p,1.);v=m.xyz;gl_Position=projectionMatrix*m;n=mat3(modelViewMatrix)*normal;tt=mat3(modelViewMatrix)*tg;}`, fragmentShader: `varying vec3 w,n,v,tt;varying float o,R;varying vec2 s;uniform float uT;${NOISE}
+/* cellules endothéliales : allongées dans le sens du courant */
+vec3 cel(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;vec2 c0=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 q=i+g;float h=fract(sin(dot(q,vec2(127.1,311.7)))*43758.5),k=fract(sin(dot(q,vec2(269.5,183.3)))*43758.5);vec2 r=g+vec2(h,k)*.72+.14-f;float d=dot(r,r);if(d<a){b=a;a=d;c0=r;}else if(d<b)b=d;}return vec3(sqrt(b)-sqrt(a),c0);}
+void main(){float d=length(v);vec2 e=vec2(s.x*1.15,s.y*max(5.,floor(R*15.)));e.y=mod(e.y,max(5.,floor(R*15.)));vec3 c=cel(vec2(e.x+.35*sin(e.y),e.y));float jo=smoothstep(.0,.13,c.x),no=exp(-dot(c.yz*vec2(1.,1.6),c.yz*vec2(1.,1.6))*26.);
+float g=ns(w*17.),b=ns(w*4.);vec3 a=mix(vec3(.105,.026,.080),vec3(.23,.024,.018),o)*(.55+.55*b+.30*g);a*=.62+.38*jo;a=mix(a,a*vec3(1.75,1.35,1.25),no*.55);vec3 N=normalize(-n);vec3 V=normalize(-v);
+float fo=o>.5?.10*sin(s.y*6.2832*9.+b*2.)*smoothstep(.75,1.1,R):0.;float h=no*.050+jo*.030+g*.012+fo*.5;vec3 dx=dFdx(v),dy=dFdy(v);vec3 r1=cross(dy,N),r2=cross(N,dx);float dt=dot(dx,r1);N=normalize(abs(dt)*N-sign(dt)*(dFdx(h)*r1+dFdy(h)*r2)*clamp(1.5-d*.10,0.,1.));
+float li=1./(1.+d*d*.050);vec3 L=normalize(V+vec3(.25,.45,0.));float nv=max(0.,dot(N,V));vec3 k=a*(.06+1.85*max(0.,dot(N,L))*li)+mix(vec3(.55,.45,.85),vec3(1.,.58,.42),o)*pow(max(0.,dot(N,normalize(L+V))),38.)*.30*li+a*pow(1.-nv,2.)*.7*li;vec3 f=mix(vec3(.012,.005,.020),vec3(.045,.005,.005),o);k=mix(f,k,exp(-d*.125));k=k/(k+.62)*1.45;gl_FragColor=vec4(pow(k,vec3(1./2.2)),1.);}` }));
   wall.frustumCulled = false; sc.add(wall);
-  const prof = []; for (let i = 0; i <= 14; i++) { const r = i / 14, z = .5 * Math.sqrt(Math.max(0, 1 - r * r)) * (.207 + 2.003 * r * r - 1.123 * r ** 4); prof.push(new THREE.Vector2(r, z)) } for (let i = 13; i >= 0; i--) prof.push(new THREE.Vector2(prof[i].x, -prof[i].y));
-  const cg = new THREE.LatheGeometry(prof, 26); const NC = 340; const cells = new THREE.InstancedMesh(cg, new THREE.ShaderMaterial({ uniforms: uni, side: THREE.DoubleSide, vertexShader: `varying vec3 n,v,c;void main(){c=instanceColor;vec4 m=modelViewMatrix*instanceMatrix*vec4(position,1.);v=m.xyz;n=mat3(modelViewMatrix*instanceMatrix)*normal;gl_Position=projectionMatrix*m;}`, fragmentShader: `varying vec3 n,v,c;void main(){vec3 N=normalize(n),V=normalize(-v);if(dot(N,V)<0.)N=-N;vec3 L=normalize(vec3(-.4,.8,.7));float d=max(0.,dot(N,L));float q=length(v);float li=1./(1.+q*q*.045);vec3 k=c*(.10+1.35*d)*(.35+li)+c*vec3(1.3,.35,.25)*pow(1.-abs(dot(N,V)),2.2)*1.1*li+vec3(1.,.80,.70)*pow(max(0.,dot(N,normalize(L+V))),46.)*.42*li;k=mix(vec3(.022,.003,.006),k,exp(-q*.11));k=k/(k+.62)*1.45;gl_FragColor=vec4(pow(k,vec3(1./2.2)),1.);}` }), NC); cells.frustumCulled = false; sc.add(cells); const cc = new THREE.Color(); for (let i = 0; i < NC; i++) cells.setColorAt(i, cc);
-  const wbc = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 5), new THREE.ShaderMaterial({ uniforms: uni, vertexShader: `varying vec3 n,v;${NOISE}uniform float uT;void main(){vec3 p=position*(1.+.22*(ns(position*4.+uT*.3)-.5));vec4 m=modelViewMatrix*instanceMatrix*vec4(p,1.);v=m.xyz;n=mat3(modelViewMatrix*instanceMatrix)*normal;gl_Position=projectionMatrix*m;}`, fragmentShader: `varying vec3 n,v;void main(){vec3 N=normalize(n),V=normalize(-v);float d=max(0.,dot(N,normalize(vec3(-.4,.8,.7))));float f=1.-abs(dot(N,V));vec3 k=vec3(.80,.78,.88)*(.25+.8*d)+vec3(.45,.35,.75)*pow(f,2.);k*=.55;k=mix(vec3(.02,.004,.01),k,exp(-length(v)*.11));gl_FragColor=vec4(pow(k,vec3(1./2.2)),1.);}` }), 5); wbc.frustumCulled = false; sc.add(wbc);
-  const rnd = Array.from({ length: NC + 5 }, () => ({ d: Math.random(), a: Math.random() * 6.28, r: Math.sqrt(Math.random()), s: .75 + Math.random() * .5, q: new THREE.Quaternion().random(), w: V3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(), v: Math.random() * 1.6 + .4 }));
+  /* globule rouge : profil biconcave mesuré par Evans et Fung (1972) */
+  const profil = m => { const o = []; for (let i = 0; i <= m; i++) { const r = Math.sin(i / m * Math.PI / 2), z = .5 * Math.sqrt(Math.max(0, 1 - r * r)) * (.207 + 2.003 * r * r - 1.123 * r ** 4) * 1.02; o.push(new THREE.Vector2(r, z)) } for (let i = m - 1; i >= 0; i--) o.push(new THREE.Vector2(o[i].x, -o[i].y)); return o };
+  const matC = new THREE.ShaderMaterial({ uniforms: uni, side: THREE.DoubleSide, vertexShader: `varying vec3 n,v,c;varying float rd;uniform float uPar;void main(){c=instanceColor;vec3 p=position;float r=length(p.xz);rd=r;vec3 nn=normal;p.y+=uPar*(.85*r*r-.30);nn=normalize(nn-vec3(p.x,0.,p.z)*uPar*1.7*nn.y);p.xz*=1.-.24*uPar;vec4 m=modelViewMatrix*instanceMatrix*vec4(p,1.);v=m.xyz;n=mat3(modelViewMatrix*instanceMatrix)*nn;gl_Position=projectionMatrix*m;}`, fragmentShader: `varying vec3 n,v,c;varying float rd;void main(){vec3 N=normalize(n),V=normalize(-v);if(dot(N,V)<0.)N=-N;vec3 L=normalize(vec3(-.4,.8,.7));float d=max(0.,dot(N,L)*.8+.2);float q=length(v);float li=1./(1.+q*q*.040);float f=1.-abs(dot(N,V));vec3 k=c*(.14+1.35*d)*(.38+li)*mix(.78,1.08,smoothstep(.15,.75,rd));k+=c*vec3(1.35,.42,.30)*pow(f,2.2)*1.25*li;vec3 H=normalize(L+V);k+=vec3(1.,.82,.74)*pow(max(0.,dot(N,H)),58.)*.50*li;k+=vec3(.9,.55,.5)*smoothstep(.30,.75,reflect(-V,N).y)*.055*li;k=mix(vec3(.028,.004,.007),k,exp(-q*.105));k=k/(k+.62)*1.45;gl_FragColor=vec4(pow(k,vec3(1./2.2)),1.);}` });
+  const NP = 130, NL = 560, NC = NP + NL, NB = 7, NQ = 70; const mk = (g, m, n) => { const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; sc.add(o); return o };
+  const pres = mk(new THREE.LatheGeometry(profil(13), 30), matC, NC), loin = mk(new THREE.LatheGeometry(profil(6), 13), matC, NC); const cc = new THREE.Color(); for (const m of [pres, loin]) for (let i = 0; i < NC; i++) m.setColorAt(i, cc);
+  const wbc = mk(new THREE.IcosahedronGeometry(1, 6), new THREE.ShaderMaterial({ uniforms: uni, vertexShader: `varying vec3 n,v,p0;${NOISE}uniform float uT;float H(vec3 q){return .20*(ns(q*3.2+uT*.25)-.5)+.11*pow(1.-abs(2.*ns(q*7.)-1.),2.);}void main(){vec3 q=normalize(position);p0=q;float e=.03;vec3 t=normalize(cross(q,vec3(.3,1.,.2))),b=cross(q,t);float h=H(q);vec3 a=q*(1.+h),a1=normalize(q+t*e)*(1.+H(normalize(q+t*e))),a2=normalize(q+b*e)*(1.+H(normalize(q+b*e)));vec3 nn=normalize(cross(a1-a,a2-a));if(dot(nn,q)<0.)nn=-nn;vec4 m=modelViewMatrix*instanceMatrix*vec4(a,1.);v=m.xyz;n=mat3(modelViewMatrix*instanceMatrix)*nn;gl_Position=projectionMatrix*m;}`, fragmentShader: `varying vec3 n,v,p0;${NOISE}void main(){vec3 N=normalize(n),V=normalize(-v);float d=max(0.,dot(N,normalize(vec3(-.4,.8,.7))));float f=1.-abs(dot(N,V));float nu=smoothstep(.45,.62,ns(p0*1.7+4.));vec3 a=mix(vec3(.82,.80,.90),vec3(.50,.40,.74),nu*.65);vec3 k=a*(.25+.85*d)+vec3(.50,.40,.80)*pow(f,2.)*.8;k*=.58;k=mix(vec3(.02,.004,.01),k,exp(-length(v)*.10));gl_FragColor=vec4(pow(k,vec3(1./2.2)),1.);}` }), NB);
+  const plq = mk(new THREE.SphereGeometry(1, 12, 8), new THREE.ShaderMaterial({ uniforms: uni, vertexShader: `varying vec3 n,v;void main(){vec4 m=modelViewMatrix*instanceMatrix*vec4(position*vec3(1.,.42,1.),1.);v=m.xyz;n=mat3(modelViewMatrix*instanceMatrix)*normal;gl_Position=projectionMatrix*m;}`, fragmentShader: `varying vec3 n,v;void main(){vec3 N=normalize(n),V=normalize(-v);float d=max(0.,dot(N,normalize(vec3(-.4,.8,.7))));vec3 k=vec3(.74,.56,.40)*(.25+.9*d)+vec3(.6,.4,.5)*pow(1.-abs(dot(N,V)),2.)*.5;k*=.55;k=mix(vec3(.02,.004,.01),k,exp(-length(v)*.11));gl_FragColor=vec4(pow(k,vec3(1./2.2)),1.);}` }), NQ);
+  /* valvules veineuses : deux nids de pigeon face à face */
+  const valv = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: uni, vertexShader: `attribute float fl;attribute vec3 vers;varying vec3 n,v;varying float f;uniform float uT;void main(){f=fl;vec3 p=position+vers*fl*fl*(.16+.10*sin(uT*2.4));vec4 m=modelViewMatrix*vec4(p,1.);v=m.xyz;n=mat3(modelViewMatrix)*normal;gl_Position=projectionMatrix*m;}`, fragmentShader: `varying vec3 n,v;varying float f;void main(){vec3 N=normalize(n),V=normalize(-v);if(dot(N,V)<0.)N=-N;float d=max(0.,dot(N,normalize(vec3(-.3,.7,.8))));float q=length(v);vec3 k=vec3(.17,.050,.115)*(.20+1.1*d)/(1.+q*q*.03)+vec3(.5,.28,.42)*pow(1.-abs(dot(N,V)),2.5)*.22+vec3(.34,.16,.24)*smoothstep(.90,1.,f)*.30;k=mix(vec3(.012,.005,.020),k,exp(-q*.125));k=k/(k+.62)*1.45;gl_FragColor=vec4(pow(k,vec3(1./2.2)),1.);}` })); valv.frustumCulled = false; sc.add(valv);
+  const rnd = Array.from({ length: NC + NB + NQ }, (_, i) => ({ d: Math.random(), a: Math.random() * 6.28, r: Math.sqrt(Math.random()), s: .92 + Math.random() * .16, q: new THREE.Quaternion().random(), w: V3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(), v: Math.random() * 1.1 + .25 })); let N = 1500;
   P.ouvrir = id => {
-    const a = G.flux.find(f => f.id === id), b = G.flux.find(f => f.id === 'poumon0'); const pts = [], tag = []; const add = f => { for (let k = 0; k < NS; k++) { const u = k / (NS - 1), g = f.g.find(g => u <= g[3]) || f.g.at(-1); const q = V3(f.p[k * 3], f.p[k * 3 + 1], f.p[k * 3 + 2]).multiplyScalar(K); if (pts.length && pts.at(-1).distanceTo(q) < .15) continue; pts.push(q); tag.push(g) } };
-    add(a); const cut = pts.length; add(b); for (let it = 0; it < 10; it++) for (let i = 1; i < pts.length - 1; i++) pts[i].lerp(pts[i - 1].clone().add(pts[i + 1]).multiplyScalar(.5), .5);
-    const cu = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); P.C = cu.getSpacedPoints(N); cu.arcLengthDivisions = 600; const L = cu.getLength(); P.L = L;
-    P.tag = P.C.map((p, i) => { const u = cu.getUtoTmapping(i / N) * (pts.length - 1); return tag[clamp(Math.round(u), 0, tag.length - 1)] }); P.segs = []; P.tag.forEach((g, i) => { if (!P.segs.length || P.segs.at(-1).g !== g) P.segs.push({ g, a: i / N, b: i / N }); P.segs.at(-1).b = (i + 1) / N });
-    let r = P.tag.map(g => /Oreil|Ventr/.test(g[0]) ? 1.7 : g[1] === 'c' ? .5 : /orte|cave|pulmonaire/.test(g[0]) ? 1.35 : .95), ox = P.tag.map((g, i) => g[1] === 'a' ? 1 : g[1] === 'v' ? 0 : null);
+    const a = G.flux.find(f => f.id === id), b = G.flux.find(f => f.id === 'poumon0'); const pts = [], tag = [], ray = [], dec = V3(0, 0, 0); let av = null; const add = f => { const n = f.p.length / 3; av = null; for (let k = 0; k < n; k++) { const u = k / (n - 1), g = f.g.find(g => u <= g[3]) || f.g.at(-1); const q = V3(f.p[k * 3], f.p[k * 3 + 1], f.p[k * 3 + 2]).multiplyScalar(K); /* le capillaire est étiré pour qu'on ait le temps d'y passer */ if (g[1][0] === 'c' && av) { const m = Math.max(1, 17 / Math.max(1, (g[3] - g[2]) * f.L / 100 * K)); dec.addScaledVector(q.clone().sub(av), m - 1) } av = q.clone(); q.add(dec); if (pts.length && pts.at(-1).distanceTo(q) < .15) continue; if (pts.length && g[1][0] === 'c') { const p0 = pts.at(-1).clone(), d = p0.distanceTo(q), c = Math.max(1, Math.round(d / 2.2)); for (let j = 1; j < c; j++) { pts.push(p0.clone().lerp(q, j / c).add(V3(Math.sin(pts.length * 1.7), Math.cos(pts.length * 1.3), Math.sin(pts.length * .9)).multiplyScalar(.55))); tag.push(g); ray.push(f.q[k]) } } pts.push(q); tag.push(g); ray.push(f.q[k]) } };
+    add(a); if (!/^poumon/.test(id)) add(b); for (let it = 0; it < 14; it++) for (let i = 1; i < pts.length - 1; i++) pts[i].lerp(pts[i - 1].clone().add(pts[i + 1]).multiplyScalar(.5), .5);
+    const cu = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); cu.arcLengthDivisions = 1500; const L = cu.getLength(); N = Math.round(clamp(L * 3.4, 700, 2200)); P.C = cu.getSpacedPoints(N); P.L = L;
+    const ut = P.C.map((_, i) => cu.getUtoTmapping(i / N) * (pts.length - 1)); P.tag = ut.map(u => tag[clamp(Math.round(u), 0, tag.length - 1)]); P.mm = ut.map(u => ray[clamp(Math.round(u), 0, ray.length - 1)] * 2); P.segs = []; P.tag.forEach((g, i) => { if (!P.segs.length || P.segs.at(-1).g !== g) P.segs.push({ g, a: i / N, b: i / N }); P.segs.at(-1).b = (i + 1) / N });
+    /* le calibre à l'écran suit le vrai calibre, en échelle comprimée */
+    let r = P.tag.map((g, i) => /Oreil|Ventr/.test(g[0]) ? 2.1 : g[1][0] === 'c' ? .40 : clamp(.62 + .43 * Math.sqrt(P.mm[i] / 2.2), .68, 1.75)), ox = P.tag.map(g => g[1] === 'a' ? 1 : g[1] === 'v' || g[1] === 'c0' ? 0 : null);
     for (let i = 0; i <= N; i++) if (ox[i] == null) { const s = P.segs.find(s => i / N >= s.a && i / N < s.b) || P.segs.at(-1), w = (i / N - s.a) / (s.b - s.a), av = /alvéoles/.test(s.g[0]) ? 0 : 1; ox[i] = av ? 1 - w : w }
-    const liss = (a, n) => { for (let k = 0; k < n; k++) a = a.map((x, i) => (x * 2 + (a[i - 1] ?? x) + (a[i + 1] ?? x)) / 4); return a }; r = liss(r, 60); ox = liss(ox, 8); P.r = r; P.ox = ox;
+    const liss = (a, n) => { for (let k = 0; k < n; k++) a = a.map((x, i) => (x * 2 + (a[i - 1] ?? x) + (a[i + 1] ?? x)) / 4); return a }; r = liss(r, 24); ox = liss(ox, 8); P.r = r; P.ox = ox;
     P.T = P.C.map((p, i) => (P.C[Math.min(N, i + 1)].clone().sub(P.C[Math.max(0, i - 1)])).normalize()); P.N = []; let n = Math.abs(P.T[0].y) > .9 ? V3(1, 0, 0) : V3(0, 1, 0); for (let i = 0; i <= N; i++) { n = n.clone().addScaledVector(P.T[i], -n.dot(P.T[i])).normalize(); P.N.push(n) } P.B = P.T.map((t, i) => t.clone().cross(P.N[i]));
-    const M = 26, A = [], O = [], I = [], NN = []; for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const a = j / M * 6.28318, q = P.N[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(P.B[i], Math.sin(a)); const e = r[i] * (1 + .10 * Math.sin(a * 3 + i * .12) + .05 * Math.sin(i * .5)); const p = P.C[i].clone().addScaledVector(q, e); A.push(p.x, p.y, p.z); NN.push(q.x, q.y, q.z); O.push(ox[i]); if (i < N && j < M) { const v = i * (M + 1) + j; I.push(v, v + 1, v + M + 1, v + 1, v + M + 2, v + M + 1) } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); g.setAttribute('ox', new THREE.Float32BufferAttribute(O, 1)); g.setIndex(I); wall.geometry.dispose(); wall.geometry = g; P.u = .002; P.on = true; P.roll = 0;
+    const M = 32, A = [], O = [], I = [], NN = [], RR = [], ST = [], TG = [], ds = L / N; for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const a = j / M * 6.28318, q = P.N[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(P.B[i], Math.sin(a)); const e = r[i] * (1 + (ox[i] < .5 ? .10 : .035) * Math.sin(a * 2 + i * .05) + .025 * Math.sin(i * .21)); const p = P.C[i].clone().addScaledVector(q, e); A.push(p.x, p.y, p.z); NN.push(q.x, q.y, q.z); O.push(ox[i]); RR.push(r[i]); ST.push(i * ds, j / M); TG.push(P.T[i].x, P.T[i].y, P.T[i].z); if (i < N && j < M) { const v = i * (M + 1) + j; I.push(v, v + 1, v + M + 1, v + 1, v + M + 2, v + M + 1) } } P.M = M;
+    const g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); f('position', A, 3); f('normal', NN, 3); f('ox', O, 1); f('rr', RR, 1); f('st', ST, 2); f('tg', TG, 3); g.setIndex(I); wall.geometry.dispose(); wall.geometry = g;
+    /* valvules : dans les veines des membres seulement */
+    const vA = [], vI = [], vF = [], vV = []; let der = -9; for (let i = 20; i < N - 20; i++) { const t = P.tag[i]; if (t[1] !== 'v' || !/saph|fémor|poplit|tibial|plantaire|fibulaire|brachial|radiale|ulnaire|céphalique$|basilique|axillaire|digital|perforante/i.test(t[0]) || /cave|iliaque/.test(t[0]) || i * ds - der < 11) continue; der = i * ds; const l = Math.round(1.5 * r[i] / ds); for (const s of [0, 1]) { const b0 = vA.length / 3; for (let u = 0; u <= 7; u++) for (let w = 0; w <= 12; w++) { const an = s * 3.14159 + (w / 12 - .5) * 3.05, k = Math.min(N, i + Math.round(l * u / 7 * (.55 + .45 * Math.cos((w / 12 - .5) * 2.4)))), q = P.N[k].clone().multiplyScalar(Math.cos(an)).addScaledVector(P.B[k], Math.sin(an)), di = P.N[k].clone().multiplyScalar(Math.cos(s * 3.14159)).addScaledVector(P.B[k], Math.sin(s * 3.14159)); const p = P.C[k].clone().addScaledVector(q, r[k] * .985); vA.push(p.x, p.y, p.z); vF.push(u / 7); const h = -r[k] * 1.15 * Math.max(0, Math.cos((w / 12 - .5) * 3.05)); vV.push(di.x * h, di.y * h, di.z * h); if (u < 7 && w < 12) { const o = b0 + u * 13 + w; vI.push(o, o + 1, o + 13, o + 1, o + 14, o + 13) } } } }
+    const h = new THREE.BufferGeometry(); if (vA.length) { const p2 = vA.map((x, j) => x + vV[j] * vF[Math.floor(j / 3)] ** 2 * .21); h.setAttribute('position', new THREE.Float32BufferAttribute(p2, 3)); h.setIndex(vI); h.computeVertexNormals(); h.setAttribute('position', new THREE.Float32BufferAttribute(vA, 3)); h.setAttribute('fl', new THREE.Float32BufferAttribute(vF, 1)); h.setAttribute('vers', new THREE.Float32BufferAttribute(vV, 3)) } valv.geometry.dispose(); valv.geometry = h; valv.visible = vA.length > 0; P.valves = vA.length;
+    P.u = .002; P.on = true; P.lx = P.ly = 0; P.vv = 1;
   };
   const at = (arr, u) => { const t = clamp(u, 0, .9999) * N, i = Math.floor(t), w = t - i; return arr[i].clone().lerp(arr[i + 1], w) }, num = (a, u) => { const t = clamp(u, 0, .9999) * N, i = Math.floor(t); return lerp(a[i], a[i + 1], t - i) };
-  const M4 = new THREE.Matrix4(), S3 = V3(1, 1, 1), Q = new THREE.Quaternion(); const look = V3(0, 0, 0);
+  const M4 = new THREE.Matrix4(), S3 = V3(1, 1, 1), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Y = V3(0, 1, 0); const look = V3(0, 0, 0);
   P.image = dt => {
-    const ia = Math.max(0, Math.floor((P.u - 5 / P.L) * N)), ib = Math.min(N, Math.ceil((P.u + 30 / P.L) * N)); wall.geometry.setDrawRange(ia * 26 * 6, (ib - ia) * 26 * 6); const pul = .55 + 1.25 * bosse(phase, .36, .46, .8); const i0 = clamp(P.u) * N | 0; const cap = P.tag[i0][1] === 'c' ? .42 : 1; P.vv = lerp(P.vv ?? 1, cap, dt * 2); P.u += dt * 6.2 * pul * P.v * P.vv / P.L * (etat.fc / 68); if (P.u >= .985) P.u = .002;
-    const win = 22 / P.L, c = at(P.C, P.u), f = at(P.C, P.u + 2.6 / P.L); const sw = num(P.r, P.u) * .16; c.addScaledVector(at(P.N, P.u), Math.sin(G.t * .5) * sw).addScaledVector(at(P.B, P.u), Math.cos(G.t * .37) * sw); cm.position.copy(c); if (!P.init) { look.copy(f); P.init = 1 } look.lerp(f, 1 - Math.exp(-dt * 9)); cm.up.lerp(at(P.N, P.u), dt * 1.2).normalize(); cm.lookAt(look); cm.aspect = G.w / G.h; cm.updateProjectionMatrix();
-    for (let i = 0; i < NC + 5; i++) { const e = rnd[i]; e.d += dt * (.05 * (e.s - .98)) * pul; if (e.d > 1) e.d -= 1; if (e.d < 0) e.d += 1; const u = P.u + (e.d - .07) * win; const w = i >= NC; const r = num(P.r, u) * (w ? .5 : .80) * e.r; const p = at(P.C, u).addScaledVector(at(P.N, u), Math.cos(e.a) * r).addScaledVector(at(P.B, u), Math.sin(e.a) * r); const dc = p.distanceTo(cm.position); let s = (w ? .30 : .175) * Math.min(1, Math.max(0, (dc - .45) * 2)); if (u > .999 || u < 0) s = 0; Q.setFromAxisAngle(e.w, dt * e.v); e.q.premultiply(Q); S3.setScalar(Math.max(.0001, s)); M4.compose(p, e.q, S3); if (w) wbc.setMatrixAt(i - NC, M4); else { cells.setMatrixAt(i, M4); const o = num(P.ox, u); cc.setRGB(lerp(.13, .40, o), lerp(.009, .015, o), lerp(.040, .011, o)); cells.setColorAt(i, cc) } }
-    cells.instanceMatrix.needsUpdate = wbc.instanceMatrix.needsUpdate = cells.instanceColor.needsUpdate = true;
-    const R = G.R; R.info.reset(); R.setRenderTarget(null); R.setClearColor(0x120406, 1); R.clear(); R.render(sc, cm); P.sur?.(P.tag[i0], num(P.ox, P.u), P.u);
+    const i0 = clamp(P.u) * N | 0, ta = P.tag[i0], cap = ta[1][0] === 'c', pas = P.pause ? 0 : P.v; const ia = Math.max(0, Math.floor((P.u - 16 / P.L) * N)), ib = Math.min(N, Math.ceil((P.u + 32 / P.L) * N)); wall.geometry.setDrawRange(ia * P.M * 6, (ib - ia) * P.M * 6);
+    /* artère : à-coups du pouls ; veine : courant presque continu ; capillaire : très lent */
+    const ar = num(P.ox, P.u) > .5 && !cap ? 1 : 0, pul = ar ? .35 + 1.75 * bosse(phase, .36, .46, .8) : .85 + .2 * U.uBr.value; P.vv = lerp(P.vv ?? 1, cap ? .30 : ar ? 1.15 : .72, dt * 2); P.par = lerp(P.par || 0, cap ? 1 : 0, dt * 2.4); uni.uPar.value = P.par * .85; P.u += dt * 6 * pul * pas * P.vv / P.L * (etat.fc / 68); if (P.u >= .985) P.u = .002;
+    const win = 24 / P.L, c = at(P.C, P.u), f = at(P.C, P.u + 2.6 / P.L), T0 = at(P.T, P.u), N0 = at(P.N, P.u), B0 = at(P.B, P.u); const R0 = num(P.r, P.u), sw = R0 * .14 * (1 - P.par * .6); c.addScaledVector(N0, Math.sin(G.t * .5) * sw + P.par * R0 * .42).addScaledVector(B0, Math.cos(G.t * .37) * sw); cm.position.copy(c); if (!P.init) { look.copy(f); P.init = 1 } look.lerp(f, 1 - Math.exp(-dt * 9)); cm.up.lerp(N0, dt * 1.2).normalize(); cm.lookAt(look); if (P.lx || P.ly) { cm.rotateY(P.lx); cm.rotateX(P.ly) } cm.aspect = G.w / G.h; cm.fov = cm.aspect < 1 ? 82 : 68; cm.updateProjectionMatrix();
+    let np = 0, nl = 0, nw = 0, nq = 0; const op = P.pause ? 0 : 1;
+    for (let i = 0; i < rnd.length; i++) {
+      const e = rnd[i], bl = i >= NC && i < NC + NB, pq = i >= NC + NB; const u = P.u + (e.d - .10) * win; const R = num(P.r, u); if (u > .999 || u < 0) { e.d = Math.random(); continue }
+      const kc = P.tag[clamp(u) * N | 0][1][0] === 'c' ? 1 : 0; e.k = lerp(e.k ?? kc, kc, Math.min(1, dt * 3)); if (kc && !bl && !pq && i % 9) { if (e.k > .5) { e.d = (e.d + dt * .02) % 1; continue } } if (kc && bl) continue;
+      /* profil parabolique : rapide au centre, lent près de la paroi ; blancs et plaquettes roulent contre la paroi */
+      const ro = bl ? (ar ? .5 : .74) : pq ? .86 + .06 * Math.sin(e.a * 7) : .84 * e.r * (1 - e.k), vit = (bl ? .28 : pq ? .45 : 1.45 * (1 - .82 * ro * ro)) - 1; e.d += op * dt * 6 * pul * P.v * P.vv * vit * (1 - e.k) / 24; if (e.d > 1) e.d -= 1; else if (e.d < 0) e.d += 1;
+      const p = at(P.C, u).addScaledVector(at(P.N, u), Math.cos(e.a) * R * ro).addScaledVector(at(P.B, u), Math.sin(e.a) * R * ro); const dc = p.distanceTo(cm.position); let s = (bl ? .30 : pq ? .052 : .170) * e.s * Math.min(1, Math.max(0, (dc - .34) * 2.4)) * Math.min(1, (1 - Math.abs(e.d - .5) * 2) * 9); if (s < .004) continue;
+      Q.setFromAxisAngle(e.w, op * dt * e.v * (1 - e.k) * (ar ? 1 : .7)); e.q.premultiply(Q); Q2.copy(e.q); if (e.k > .02) { Q.setFromUnitVectors(Y, at(P.T, u).negate()); Q2.slerp(Q, e.k) } S3.setScalar(s); M4.compose(p, Q2, S3);
+      if (bl) wbc.setMatrixAt(nw++, M4); else if (pq) plq.setMatrixAt(nq++, M4); else { const o = num(P.ox, u), h = .9 + .2 * ((i * 37 % 100) / 100); cc.setRGB(lerp(.185, .46, o) * h, lerp(.009, .017, o) * h, lerp(.030, .012, o) * h); if (dc < 4.6 && np < 260) { pres.setMatrixAt(np, M4); pres.setColorAt(np++, cc) } else { loin.setMatrixAt(nl, M4); loin.setColorAt(nl++, cc) } }
+    }
+    pres.count = np; loin.count = nl; wbc.count = nw; plq.count = nq; for (const m of [pres, loin, wbc, plq]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.visible = m.count > 0 }
+    const Rr = G.R; Rr.info.reset(); Rr.setRenderTarget(null); Rr.setClearColor(0x120406, 1); Rr.clear(); Rr.render(sc, cm); P.sur?.(ta, num(P.ox, P.u), P.u, P.mm[i0]);
   };
   return P;
 }

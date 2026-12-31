@@ -1,4 +1,15 @@
-Modeles anatomiques : BodyParts3D, (c) The Database Center for Life Science, licence CC BY-SA 2.1 Japon.
-Modeles simplifies et recolores ; vaisseaux des membres et de la tete, nerfs, moelle, thyroide et substance noire reconstruits.
-Les modeles modifies (corps.json) sont partages sous la meme licence CC BY-SA.
-Moteur 3D : three.js, licence MIT.
+Le corps humain en 3D
+
+Modèles anatomiques
+- BodyParts3D, © The Database Center for Life Science, licence CC BY-SA 2.1 Japon.
+  https://dbarchive.biosciencedbc.jp/en/bodyparts3d/
+- Z-Anatomy (Gauthier Kervyn, Lluís Vinent Juanico, Marcin Zielinski et contributeurs), licence CC BY-SA 4.0.
+  https://github.com/LluisV/Z-Anatomy
+Modifications : pièces des deux atlas recalées sur un même corps, simplifiées, recolorées, renommées en français.
+Vaisseaux et nerfs convertis en lignes centrales. Quelques veines et nerfs manquants tracés d'après les repères anatomiques.
+Les données corps.json et flux.json sont partagées sous licence CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/deed.fr
+
+Moteur 3D : three.js r159, licence MIT (voir three-LICENSE.txt).
+
+Outil pédagogique. Ne sert ni au diagnostic, ni au traitement, ni de mode opératoire.

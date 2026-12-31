@@ -6,9 +6,9 @@
 <meta name="claude:search" content="Atlas interactif du corps humain en 3D, en français. On fait tourner le corps, on retire les couches, on touche un muscle ou un organe pour l'extraire et lire ses fonctions, on suit le sang et on simule quatorze maladies. Fond blanc et bleu ciel, tissus réalistes, cœur battant. Aussi appelé écorché 3D ou simulateur d'anatomie.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="description" content="Organes, muscles, circulation et 14 maladies à explorer en 3D.">
+<meta name="description" content="Organes, muscles, 120 m de vaisseaux, nerfs, 14 maladies et 13 interventions à explorer en 3D.">
 <meta name="theme-color" content="#e4f2fc">
-<meta property="og:type" content="website"><meta property="og:title" content="Le corps humain en 3D"><meta property="og:description" content="Organes, muscles, circulation et 14 maladies à explorer. À ouvrir sur téléphone ou ordinateur."><meta property="og:url" content="https://ryadchrt-spec.github.io/corps-humain/"><meta property="og:image" content="https://ryadchrt-spec.github.io/corps-humain/apercu.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:title" content="Le corps humain en 3D"><meta property="og:description" content="Organes, muscles, 120 m de vaisseaux, nerfs, 14 maladies et 13 interventions à explorer en 3D."><meta property="og:url" content="https://ryadchrt-spec.github.io/corps-humain/"><meta property="og:image" content="https://ryadchrt-spec.github.io/corps-humain/apercu.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Corps humain">
 <link rel="icon" href="icone-180.png"><link rel="apple-touch-icon" href="icone-180.png"><link rel="manifest" href="app.webmanifest">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,8 +38,8 @@ header>*{pointer-events:auto}header .b.i{background:#fff;box-shadow:0 2px 10px r
 #pan.tire{transition:none}
 #poi{flex:none;display:flex;align-items:center;gap:10px;height:62px;padding:0 14px 0 18px;touch-action:none}#ptir{flex:1;height:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;text-align:left;padding:12px 0 0;position:relative;touch-action:none}#ptir i{position:absolute;top:8px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--mut);opacity:.5}#ptir b{font:500 20px/1.15 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ptir span{font-size:14px;color:var(--mut)}#pan.ouv #ptir b{font:600 15px/1 "Hanken Grotesk",system-ui,sans-serif;color:var(--mut)}
 #cont{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px calc(20px + var(--sab));-webkit-overflow-scrolling:touch}#cont{order:3}nav{order:2}
-nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line);padding:0 6px}
-nav button{min-height:58px;font-size:14px;font-weight:600;color:var(--mut);display:grid;place-items:center;align-content:center;gap:3px}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav [aria-selected=true]{color:var(--ink)}nav [aria-selected=true] svg{stroke:var(--red)}
+nav{flex:none;display:grid;grid-template-columns:repeat(5,1fr);border-block:1px solid var(--line);padding:0 6px}
+nav button{min-height:58px;font-size:13.5px;font-weight:600;color:var(--mut);display:grid;place-items:center;align-content:center;gap:3px}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav [aria-selected=true]{color:var(--ink)}nav [aria-selected=true] svg{stroke:var(--red)}
 .rail{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 12px;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}.rail .b{flex:none}.b[aria-pressed=true]{background:var(--ink);color:#fff}
 .reg{display:grid;gap:2px;margin:6px 0 10px}.reg label,.lab{font-size:15px;font-weight:600;display:flex;justify-content:space-between;gap:10px}.reg output,.lab span{color:var(--mut);font-weight:500}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:none;margin:0;touch-action:pan-x}
@@ -66,6 +66,10 @@ dl{margin:0}dl div{display:grid;grid-template-columns:104px 1fr;gap:10px;padding
 #intro{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;padding:calc(34px + var(--sat)) 22px calc(30px + var(--sab));pointer-events:none;transition:opacity .8s}#intro h2,#intro p{transition:opacity .9s}#intro .l{margin-top:auto}#intro h2{font-size:clamp(40px,11vw,76px);line-height:.98;max-width:9ch;text-shadow:0 0 24px #fff,0 0 8px #fff}#intro p{margin:12px 0 18px;max-width:34ch;text-shadow:0 0 10px #fff,0 0 4px #fff}#intro .l{display:flex;align-items:center;gap:16px;pointer-events:auto}#jauge{flex:1;max-width:320px;height:4px;border-radius:2px;background:rgba(12,43,65,.16);overflow:hidden}#jauge i{display:block;height:100%;width:0;background:var(--red)}
 #cine{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:60px 22px calc(26px + var(--sab));background:linear-gradient(rgba(240,248,254,0),rgba(240,248,254,.95) 45%);display:flex;gap:16px;align-items:flex-end}#cine p{flex:1;font:500 clamp(21px,5.4vw,32px)/1.18 var(--serif);max-width:26ch;min-height:3.5em;display:flex;align-items:flex-end}
 #plon{position:fixed;inset:0;z-index:6;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:calc(14px + var(--sat)) 16px calc(20px + var(--sab))}#plon{color:#fff}#plon .b{background:rgba(20,5,8,.72);color:#fff}#plon .l{display:flex;justify-content:space-between;gap:12px;pointer-events:auto}#plon h2{font-size:clamp(28px,7vw,44px);text-shadow:0 2px 18px #1a0406}#plon p{margin:6px 0 14px;max-width:44ch;text-shadow:0 1px 8px #1a0406}#plon select{color:#fff;color-scheme:dark;height:44px;border-radius:22px;border:0;background:rgba(20,5,8,.72);padding:0 14px;max-width:210px;font-weight:600}#prog{height:8px;border-radius:4px;overflow:hidden;display:flex;position:relative}#prog i{height:100%}#prog b{position:absolute;top:0;width:4px;height:100%;background:#fff}
+#pmes{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 14px;font-size:13px;text-shadow:0 1px 8px #1a0406}#pmes span{display:block;opacity:.82}#pmes b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+#plon>div:last-child{background:linear-gradient(rgba(18,4,6,0),rgba(18,4,6,.62) 38%);margin:0 -16px calc(-20px - var(--sab));padding:50px 16px calc(20px + var(--sab))}
+#etp{position:fixed;z-index:4;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:14px;pointer-events:none}#etp .b{background:var(--ink);color:#fff;pointer-events:auto}#etp .b:disabled{opacity:.28}#etp span{font-weight:700;font-variant-numeric:tabular-nums;background:#fff;border-radius:14px;padding:4px 12px;box-shadow:0 2px 10px rgba(20,70,110,.16)}
+.b.pt{min-height:44px;padding:0 14px;font-size:14px;white-space:normal;text-align:left}.b.pt i{width:10px;height:10px;border-radius:50%;flex:none}dl{margin:0}
 #msg{position:fixed;left:50%;top:calc(66px + var(--sat));transform:translateX(-50%);z-index:7;background:var(--ink);color:#fff;border-radius:22px;padding:10px 18px;font-weight:600;width:max-content;max-width:calc(100% - 32px);text-align:center;transition:opacity .3s;pointer-events:none}
 #bul{position:fixed;z-index:4;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:600;left:0;top:0}
 @media(min-width:861px){
@@ -87,16 +91,19 @@ header{padding:18px 24px 0}header h1{font-size:27px}#vit{left:auto;right:24px;to
 <nav role="tablist">
 <button role="tab" data-t="corps"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.5"/><path d="M5 10l7-1 7 1M12 9v6M12 15l-3 6M12 15l3 6"/></svg>Corps</button>
 <button role="tab" data-t="sang"><svg viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg>Sang</button>
+<button role="tab" data-t="bloc"><svg viewBox="0 0 24 24"><path d="M4 20L14.5 9.5M13 8l5-5c2.5 2 3 5 1.5 8L16 14.5 11.5 10z"/></svg>Bloc</button>
 <button role="tab" data-t="liens"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M7.3 11l8.4-4.3M7.3 13l8.4 4.3"/></svg>Liens</button>
 <button role="tab" data-t="mal"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 4.5 14 2.5-7H21"/></svg>Maladies</button></nav></section>
+<div id="etp" hidden><button class="b i" aria-label="Étape précédente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span></span><button class="b i" aria-label="Étape suivante"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div id="bul" hidden></div><div id="msg" hidden role="status"></div>
-<section id="intro"><h2>Le corps humain, vivant</h2><p id="itx">Chargement de 1 018 pièces anatomiques.</p><div class="l"><div id="jauge"><i></i></div><button class="b" id="passer" hidden>Passer</button></div></section>
+<section id="intro"><h2>Le corps humain, vivant</h2><p id="itx">Chargement du corps complet.</p><div class="l"><div id="jauge"><i></i></div><button class="b" id="passer" hidden>Passer</button></div></section>
 <section id="cine" hidden><p aria-live="polite"></p><button class="b" id="fincine">Arrêter</button></section>
-<section id="plon" hidden><div class="l"><select id="psel" aria-label="Destination"></select><button class="b" id="pfin">Quitter</button></div><div><h2></h2><p></p><div id="prog"></div></div></section>
+<section id="plon" hidden><div class="l"><select id="psel" aria-label="Destination"></select><button class="b" id="pfin">Quitter</button></div><div><div class="l" style="justify-content:flex-start;margin-bottom:12px"><button class="b" id="ppau">Pause</button><button class="b" id="pvit">Vitesse × 1</button></div><h2></h2><p></p><ul id="pmes"></ul><div id="prog"></div></div></section>
 <section id="rech" hidden><div><input id="q" type="search" placeholder="Biceps, foie, nerf sciatique…" aria-label="Rechercher une structure" autocomplete="off"><button class="b" id="qfin">Fermer</button></div><ul></ul></section>
 <script src="three.min.js"></script>
-<script src="donnees.js"></script>
-<script src="moteur.js"></script>
-<script src="ui.js"></script>
+<script src="donnees.js?v=2"></script>
+<script src="bloc.js?v=2"></script>
+<script src="moteur.js?v=2"></script>
+<script src="ui.js?v=2"></script>
 </body>
 </html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Corps humain 3D</title>
+<meta name="claude:search" content="Atlas interactif du corps humain en 3D, en français. On fait tourner le corps, on retire les couches, on touche un muscle ou un organe pour l'extraire et lire ses fonctions, on suit le sang et on simule quatorze maladies. Fond blanc et bleu ciel, tissus réalistes, cœur battant. Aussi appelé écorché 3D ou simulateur d'anatomie.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="description" content="Organes, muscles, circulation et 14 maladies à explorer en 3D.">
+<meta name="theme-color" content="#e4f2fc">
+<meta property="og:type" content="website"><meta property="og:title" content="Le corps humain en 3D"><meta property="og:description" content="Organes, muscles, circulation et 14 maladies à explorer. À ouvrir sur téléphone ou ordinateur."><meta property="og:url" content="https://ryadchrt-spec.github.io/corps-humain/"><meta property="og:image" content="https://ryadchrt-spec.github.io/corps-humain/apercu.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Corps humain">
+<link rel="icon" href="icone-180.png"><link rel="apple-touch-icon" href="icone-180.png"><link rel="manifest" href="app.webmanifest">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&display=swap">
+<style>
+:root{--bg:#e4f2fc;--pan:#fff;--pan2:#e2f0fa;--ink:#0c2b41;--mut:#4d6b82;--line:rgba(12,43,65,.13);--red:#d8321f;--blue:#1f5fc4;--serif:"Newsreader",Georgia,serif;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);color-scheme:light;font:16px/1.45 "Hanken Grotesk",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}h2{font:500 28px/1.08 var(--serif);text-wrap:balance}h3{font-size:16px;font-weight:600}
+[hidden]{display:none!important}
+#gl,#fil{position:fixed;inset:0;touch-action:none;display:block}#fil{pointer-events:none;width:100%;height:100%}
+#labs{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labs button{position:absolute;left:0;top:0;padding:3px 0;max-width:150px;font-size:14px;font-weight:600;line-height:1.15;text-shadow:0 0 3px #fff,0 0 6px #fff,0 0 12px #fff,0 0 2px #fff;pointer-events:auto;will-change:transform;white-space:normal}
+#labs .d{text-align:right}#labs .g{text-align:left}
+header{position:fixed;left:0;right:0;top:0;padding:calc(10px + var(--sat)) 14px 0;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:4}
+header>*{pointer-events:auto}header .b.i{background:#fff;box-shadow:0 2px 10px rgba(20,70,110,.16)}header h1{font:500 21px/1 var(--serif);flex:1;pointer-events:none;text-shadow:0 0 10px #fff}
+.b{min-height:44px;padding:0 16px;border-radius:22px;background:var(--pan2);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.b.p{background:var(--ink);color:#fff}.b.r{background:var(--red);color:#fff}.b.i{width:44px;padding:0;flex:none}.b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#vit{position:fixed;z-index:3;left:0;right:0;top:0;padding:calc(62px + var(--sat)) 14px 26px;display:grid;gap:2px;pointer-events:none;background:linear-gradient(rgba(236,246,253,.96) 35%,rgba(236,246,253,.80) 78%,rgba(236,246,253,0))}
+#ecg{width:100%;height:46px;display:block}
+#vit ul{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut)}#vit b{display:block;font-size:19px;line-height:1.1;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+#vit li span,#vit b{white-space:nowrap}#vit li.al b{color:var(--red)}
+#pan{position:fixed;z-index:5;left:0;right:0;bottom:0;height:50%;background:var(--pan);border-radius:22px 22px 0 0;box-shadow:0 -6px 30px rgba(20,70,110,.16);display:flex;flex-direction:column;transform:translateY(var(--y,0px));transition:transform .32s cubic-bezier(.2,.8,.2,1);will-change:transform}
+#pan.tire{transition:none}
+#poi{flex:none;display:flex;align-items:center;gap:10px;height:62px;padding:0 14px 0 18px;touch-action:none}#ptir{flex:1;height:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;text-align:left;padding:12px 0 0;position:relative;touch-action:none}#ptir i{position:absolute;top:8px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--mut);opacity:.5}#ptir b{font:500 20px/1.15 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ptir span{font-size:14px;color:var(--mut)}#pan.ouv #ptir b{font:600 15px/1 "Hanken Grotesk",system-ui,sans-serif;color:var(--mut)}
+#cont{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px calc(20px + var(--sab));-webkit-overflow-scrolling:touch}#cont{order:3}nav{order:2}
+nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line);padding:0 6px}
+nav button{min-height:58px;font-size:14px;font-weight:600;color:var(--mut);display:grid;place-items:center;align-content:center;gap:3px}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav [aria-selected=true]{color:var(--ink)}nav [aria-selected=true] svg{stroke:var(--red)}
+.rail{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 12px;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}.rail .b{flex:none}.b[aria-pressed=true]{background:var(--ink);color:#fff}
+.reg{display:grid;gap:2px;margin:6px 0 10px}.reg label,.lab{font-size:15px;font-weight:600;display:flex;justify-content:space-between;gap:10px}.reg output,.lab span{color:var(--mut);font-weight:500}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:none;margin:0;touch-action:pan-x}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--red) var(--v,0%),rgba(12,43,65,.17) var(--v,0%))}
+input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--red) var(--v,0%),rgba(12,43,65,.17) var(--v,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10.5px;border-radius:50%;background:var(--ink);box-shadow:0 1px 5px rgba(12,43,65,.4)}input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:var(--ink)}
+.sys{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin-top:4px}.sys button{min-height:44px;display:flex;align-items:center;gap:10px;text-align:left;font-size:15px;border-bottom:1px solid var(--line);line-height:1.15}.sys i{width:16px;height:16px;border-radius:50%;flex:none;border:2px solid var(--c);background:var(--c)}.sys [data-n="1"] i{background:none}.sys [data-n="0"]{color:var(--mut);opacity:.62}.sys [data-n="0"] i{background:none;border-color:var(--mut)}
+.note{font-size:14px;color:var(--mut);margin:10px 0}
+.tete{display:flex;gap:10px;align-items:flex-start;padding:2px 0 8px}.tete>div{flex:1}.tete p{color:var(--mut);font-size:14px;margin-top:3px}
+.role{font-size:16.5px;margin-bottom:12px;max-width:62ch}
+.kf{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 12px}.kf b{display:block;font:500 25px/1.1 var(--serif);color:var(--ink)}.kf li{font-size:14px;color:var(--mut);line-height:1.25;max-width:140px}
+.fn li{padding:9px 0 9px 20px;border-top:1px solid var(--line);position:relative}.fn li::before{content:"";position:absolute;left:2px;top:17px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+dl{margin:0}dl div{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--line)}dt{color:var(--mut)}dd{margin:0}
+.sec{margin-top:16px}.sec h3{margin-bottom:8px}
+.mal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.mal button{min-height:74px;border-radius:14px;background:var(--pan2);padding:11px 13px;text-align:left;font-weight:600;line-height:1.18;display:flex;flex-direction:column;justify-content:space-between;gap:6px}.mal small{font-size:13px;font-weight:500;color:var(--mut)}
+.jeu{position:sticky;top:0;background:var(--pan);z-index:2;padding-bottom:6px}.jeu .l{display:flex;gap:10px;align-items:center}.jeu input{flex:1}
+.stade{min-height:86px}.stade b{display:block;font-size:17px}.stade p{color:var(--ink);opacity:.9;margin-top:2px}
+.crans{display:flex;justify-content:space-between;margin:-8px 0 6px}
+.ef li{border-top:1px solid var(--line)}.ef button{width:100%;min-height:52px;padding:10px 0;text-align:left;display:grid;grid-template-columns:1fr 74px;gap:12px;align-items:center}.ef b{font-weight:600}.ef span{display:block;font-size:14.5px;color:var(--mut);line-height:1.35}.ef u{height:6px;border-radius:3px;background:rgba(12,43,65,.12);overflow:hidden;text-decoration:none}.ef u i{display:block;height:100%;width:0;background:var(--red)}
+.bar{display:grid;grid-template-columns:96px 1fr 74px;gap:10px;align-items:center;font-size:15px;min-height:32px}.bar u{height:12px;border-radius:3px;background:rgba(12,43,65,.08);text-decoration:none;overflow:hidden}.bar i{display:block;height:100%;background:var(--red);border-radius:3px}.bar b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.li button{width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:12px 1fr;gap:12px}.li i{width:12px;height:12px;border-radius:50%;margin-top:6px}.li b{display:block}.li span{font-size:14.5px;color:var(--mut);display:block}
+.src{font-size:14px}.src a{color:var(--ink);text-underline-offset:3px;display:inline-block;padding:4px 0;margin-right:14px}
+#rech{position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;padding:calc(12px + var(--sat)) 16px 0}#rech div{display:flex;gap:8px}#rech input{flex:1;height:48px;border-radius:24px;border:0;background:var(--pan2);padding:0 18px;font-size:17px}#rech ul{flex:1;overflow-y:auto;margin-top:10px;max-width:760px}#rech li button{width:100%;text-align:left;min-height:52px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}#rech small{color:var(--mut);font-size:14px;flex:none}
+#intro{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;padding:calc(34px + var(--sat)) 22px calc(30px + var(--sab));pointer-events:none;transition:opacity .8s}#intro h2,#intro p{transition:opacity .9s}#intro .l{margin-top:auto}#intro h2{font-size:clamp(40px,11vw,76px);line-height:.98;max-width:9ch;text-shadow:0 0 24px #fff,0 0 8px #fff}#intro p{margin:12px 0 18px;max-width:34ch;text-shadow:0 0 10px #fff,0 0 4px #fff}#intro .l{display:flex;align-items:center;gap:16px;pointer-events:auto}#jauge{flex:1;max-width:320px;height:4px;border-radius:2px;background:rgba(12,43,65,.16);overflow:hidden}#jauge i{display:block;height:100%;width:0;background:var(--red)}
+#cine{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:60px 22px calc(26px + var(--sab));background:linear-gradient(rgba(240,248,254,0),rgba(240,248,254,.95) 45%);display:flex;gap:16px;align-items:flex-end}#cine p{flex:1;font:500 clamp(21px,5.4vw,32px)/1.18 var(--serif);max-width:26ch;min-height:3.5em;display:flex;align-items:flex-end}
+#plon{position:fixed;inset:0;z-index:6;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:calc(14px + var(--sat)) 16px calc(20px + var(--sab))}#plon{color:#fff}#plon .b{background:rgba(20,5,8,.72);color:#fff}#plon .l{display:flex;justify-content:space-between;gap:12px;pointer-events:auto}#plon h2{font-size:clamp(28px,7vw,44px);text-shadow:0 2px 18px #1a0406}#plon p{margin:6px 0 14px;max-width:44ch;text-shadow:0 1px 8px #1a0406}#plon select{color:#fff;color-scheme:dark;height:44px;border-radius:22px;border:0;background:rgba(20,5,8,.72);padding:0 14px;max-width:210px;font-weight:600}#prog{height:8px;border-radius:4px;overflow:hidden;display:flex;position:relative}#prog i{height:100%}#prog b{position:absolute;top:0;width:4px;height:100%;background:#fff}
+#msg{position:fixed;left:50%;top:calc(66px + var(--sat));transform:translateX(-50%);z-index:7;background:var(--ink);color:#fff;border-radius:22px;padding:10px 18px;font-weight:600;width:max-content;max-width:calc(100% - 32px);text-align:center;transition:opacity .3s;pointer-events:none}
+#bul{position:fixed;z-index:4;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:600;left:0;top:0}
+@media(min-width:861px){
+#pan{left:20px;right:auto;top:84px;bottom:20px;width:380px;height:auto;border-radius:20px;transform:none}#poi{display:none}#cont{padding:16px 20px 18px}nav{border:0;border-bottom:1px solid var(--line);padding:4px 6px}.rail{margin:0 -20px;padding:2px 20px 12px;flex-wrap:wrap}
+header{padding:18px 24px 0}header h1{font-size:27px}#vit{left:auto;right:24px;top:78px;width:400px;padding:10px 14px 12px;background:rgba(255,255,255,.88);border-radius:16px;box-shadow:0 4px 18px rgba(20,70,110,.14)}#labs button{font-size:15px;max-width:190px}h2{font-size:34px}#intro{padding:60px}#cine{padding:90px 60px 44px}#plon{padding:24px 32px 32px}
+}
+@media(max-width:950px) and (max-height:520px){#pan{height:66%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Corps humain en trois dimensions"></canvas><canvas id="fil" aria-hidden="true"></canvas><div id="labs"></div>
+<header id="hd" hidden><h1>Corps humain</h1>
+<button class="b p" id="bdemo"><svg viewBox="0 0 24 24"><path d="M7 5l11 7-11 7z"/></svg>Visite</button>
+<button class="b i" id="brech" aria-label="Rechercher"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+<button class="b i" id="bvue" aria-label="Recentrer la vue"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></header>
+<section id="vit" hidden aria-label="Constantes simulées"><canvas id="ecg"></canvas><ul></ul></section>
+<section id="pan" hidden><div id="poi"><button id="ptir" aria-expanded="false" aria-controls="cont"><i></i><b>Options</b><span>Glisser vers le haut</span></button><button class="b i" id="pfer" aria-label="Remettre en place" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="cont"></div>
+<nav role="tablist">
+<button role="tab" data-t="corps"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.5"/><path d="M5 10l7-1 7 1M12 9v6M12 15l-3 6M12 15l3 6"/></svg>Corps</button>
+<button role="tab" data-t="sang"><svg viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg>Sang</button>
+<button role="tab" data-t="liens"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M7.3 11l8.4-4.3M7.3 13l8.4 4.3"/></svg>Liens</button>
+<button role="tab" data-t="mal"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 4.5 14 2.5-7H21"/></svg>Maladies</button></nav></section>
+<div id="bul" hidden></div><div id="msg" hidden role="status"></div>
+<section id="intro"><h2>Le corps humain, vivant</h2><p id="itx">Chargement de 1 018 pièces anatomiques.</p><div class="l"><div id="jauge"><i></i></div><button class="b" id="passer" hidden>Passer</button></div></section>
+<section id="cine" hidden><p aria-live="polite"></p><button class="b" id="fincine">Arrêter</button></section>
+<section id="plon" hidden><div class="l"><select id="psel" aria-label="Destination"></select><button class="b" id="pfin">Quitter</button></div><div><h2></h2><p></p><div id="prog"></div></div></section>
+<section id="rech" hidden><div><input id="q" type="search" placeholder="Biceps, foie, nerf sciatique…" aria-label="Rechercher une structure" autocomplete="off"><button class="b" id="qfin">Fermer</button></div><ul></ul></section>
+<script src="three.min.js"></script>
+<script src="donnees.js"></script>
+<script src="moteur.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

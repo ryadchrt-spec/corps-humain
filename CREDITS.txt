@@ -1,0 +1,4 @@
+Modeles anatomiques : BodyParts3D, (c) The Database Center for Life Science, licence CC BY-SA 2.1 Japon.
+Modeles simplifies et recolores ; vaisseaux des membres et de la tete, nerfs, moelle, thyroide et substance noire reconstruits.
+Les modeles modifies (corps.json) sont partages sous la meme licence CC BY-SA.
+Moteur 3D : three.js, licence MIT.
